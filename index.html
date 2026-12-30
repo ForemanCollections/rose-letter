@@ -216,12 +216,7 @@ async function loadGreetings(userId) {
     repliesBtn.textContent = 'Notifications (…)';
     repliesBtn.disabled = true;
 
-    const galleryBtn = document.createElement('button');
-    galleryBtn.className = 'btn ghost';
-    galleryBtn.textContent = 'Saved Gallery (…)';
-    galleryBtn.disabled = true;
-
-    replyButtons[g.id] = { repliesBtn, galleryBtn };
+    replyButtons[g.id] = { repliesBtn };
 
     const delBtn = document.createElement('button');
     delBtn.className = 'btn danger';
@@ -252,7 +247,7 @@ async function loadGreetings(userId) {
       }
     };
 
-    actions.append(editLink, viewLink, copyBtn, repliesBtn, galleryBtn, delBtn);
+    actions.append(editLink, viewLink, copyBtn, repliesBtn, delBtn);
     card.append(title, meta, info, actions);
     grid.appendChild(card);
   });
@@ -260,11 +255,11 @@ async function loadGreetings(userId) {
   list.innerHTML = '';
   list.appendChild(grid);
 
-  /* Load notifications & Saved Gallery asynchronously without blocking cards */
+  /* Load notifications asynchronously without blocking cards */
   const ids = data.map((g) => g.id);
   const { data: rawReplies } = await supabase
     .from('greeting_replies')
-    .select('id, greeting_id, sender_name, seal_initial, message, created_at, read_at, is_saved')
+    .select('id, greeting_id, sender_name, seal_initial, message, created_at, read_at')
     .in('greeting_id', ids)
     .order('created_at', { ascending: false });
 
@@ -277,7 +272,7 @@ async function loadGreetings(userId) {
   (rawReplies || []).forEach((r) => {
     const createdMs = new Date(r.created_at).getTime();
     const readMs = r.read_at ? new Date(r.read_at).getTime() : null;
-    if ((!readMs && now - createdMs > SEVEN_DAYS) || (readMs && !r.is_saved && now - readMs > DAY)) {
+    if ((!readMs && now - createdMs > SEVEN_DAYS) || (readMs && now - readMs > DAY)) {
       expiredIds.push(r.id);
     } else {
       activeReplies.push(r);
@@ -288,15 +283,8 @@ async function loadGreetings(userId) {
   }
 
   const notifsByGreeting = {};
-  const galleryByGreeting = {};
   activeReplies.forEach((r) => {
-    const readMs = r.read_at ? new Date(r.read_at).getTime() : null;
-    if (!readMs || now - readMs < DAY) {
-      (notifsByGreeting[r.greeting_id] ||= []).push(r);
-    }
-    if (r.is_saved) {
-      (galleryByGreeting[r.greeting_id] ||= []).push(r);
-    }
+    (notifsByGreeting[r.greeting_id] ||= []).push(r);
   });
 
   data.forEach((g) => {
@@ -307,12 +295,7 @@ async function loadGreetings(userId) {
     btns.repliesBtn.disabled = false;
     btns.repliesBtn.className = unreadCount ? 'btn' : 'btn ghost';
     btns.repliesBtn.textContent = unreadCount ? `🔔 ${unreadCount} New Reply` : `Notifications (${gNotifs.length})`;
-    btns.repliesBtn.onclick = () => openRepliesModal(g, gNotifs, 'Notifications', userId);
-
-    const gSaved = galleryByGreeting[g.id] || [];
-    btns.galleryBtn.disabled = false;
-    btns.galleryBtn.textContent = `Saved Gallery (${gSaved.length})`;
-    btns.galleryBtn.onclick = () => openRepliesModal(g, gSaved, 'Saved Gallery', userId);
+    btns.repliesBtn.onclick = () => openRepliesModal(g, gNotifs, userId);
   });
 }
 
@@ -367,11 +350,10 @@ async function openVintageReply(reply, greeting, userId, onUpdated) {
     const nowIso = new Date().toISOString();
     const { error } = await supabase
       .from('greeting_replies')
-      .update({ read_at: nowIso, is_saved: true })
+      .update({ read_at: nowIso })
       .eq('id', reply.id);
     if (!error) {
       reply.read_at = nowIso;
-      reply.is_saved = true;
       if (onUpdated) onUpdated();
     }
   }
@@ -530,20 +512,6 @@ async function openVintageReply(reply, greeting, userId, onUpdated) {
     }
   };
 
-  const saveBtn = document.createElement('button');
-  saveBtn.className = 'btn green';
-  saveBtn.textContent = reply.is_saved ? '★ Saved' : '☆ Save';
-  saveBtn.onclick = async () => {
-    const next = !reply.is_saved;
-    const { error } = await supabase.from('greeting_replies').update({ is_saved: next }).eq('id', reply.id);
-    if (error) toast(error.message);
-    else {
-      reply.is_saved = next;
-      saveBtn.textContent = next ? '★ Saved' : '☆ Save';
-      toast(next ? 'Saved in app Gallery' : 'Removed from app Gallery');
-      if (onUpdated) onUpdated();
-    }
-  };
   const delBtn = document.createElement('button');
   delBtn.className = 'btn danger';
   delBtn.textContent = 'Delete';
@@ -556,7 +524,7 @@ async function openVintageReply(reply, greeting, userId, onUpdated) {
       loadGreetings(userId);
     }
   };
-  bar.append(saveImgBtn, shareImgBtn, saveBtn, delBtn);
+  bar.append(saveImgBtn, shareImgBtn, delBtn);
 
   shade.append(card, bar);
   shade.onclick = (e) => { if (e.target === shade) shade.remove(); };
@@ -564,7 +532,7 @@ async function openVintageReply(reply, greeting, userId, onUpdated) {
   requestAnimationFrame(() => drawVintageCard(card, paperCanvas, sealCanvas, reply.seal_initial));
 }
 
-function openRepliesModal(greeting, replies, headingLabel, userId) {
+function openRepliesModal(greeting, replies, userId) {
   const modal = document.createElement('div');
   modal.style.cssText = 'position:fixed;inset:0;z-index:30;background:rgba(3,3,4,.84);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px';
   const box = document.createElement('div');
@@ -574,7 +542,7 @@ function openRepliesModal(greeting, replies, headingLabel, userId) {
   head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px';
   const h = document.createElement('h3');
   h.style.cssText = 'font-size:16px;color:#ffe3ef';
-  h.textContent = `${headingLabel} · "${greeting.title}"`;
+  h.textContent = `Notifications · "${greeting.title}"`;
   const close = document.createElement('button');
   close.className = 'btn ghost';
   close.textContent = 'Close';
@@ -584,15 +552,13 @@ function openRepliesModal(greeting, replies, headingLabel, userId) {
 
   const note = document.createElement('p');
   note.style.cssText = 'font-size:12px;color:#8c9995';
-  note.textContent = headingLabel === 'Notifications'
-    ? 'Unread letters auto-remove after 7 days. Read notifications clear after 24 hours (saved letters stay in Gallery).'
-    : 'Your saved vintage reply letters.';
+  note.textContent = 'Unread letters auto-delete after 7 days. Read replies auto-delete after 24 hours — tap Save Image to keep a copy on your phone.';
   box.appendChild(note);
 
   if (!replies.length) {
     const empty = document.createElement('p');
     empty.style.cssText = 'font-size:13px;color:#8c9995;padding:18px 0;text-align:center';
-    empty.textContent = `No ${headingLabel.toLowerCase()} yet.`;
+    empty.textContent = 'No notifications yet.';
     box.appendChild(empty);
   } else {
     replies.forEach((r) => {
