@@ -13,10 +13,10 @@ body{min-height:100vh;min-height:100dvh;background:#030304;color:#e6ecea;font-fa
 @media (max-width:900px){
   body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
   .layout{position:relative;flex:1;min-height:0;width:100%;max-width:100%;padding:0;display:block;overflow:hidden}
-  .preview-col{position:absolute;inset:0;z-index:1;padding:0;display:block;top:0}
+  .preview-col{position:absolute;left:0;right:0;top:0;bottom:52px;z-index:1;padding:0;display:block}
   .phone{width:100%;height:100%;max-width:none;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
   .form-col{position:absolute;left:0;right:0;bottom:0;z-index:10;height:92%;display:flex;flex-direction:column;background:rgba(9,10,12,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #2a3532;border-radius:20px 20px 0 0;box-shadow:0 -12px 32px rgba(0,0,0,.65);transition:transform .28s cubic-bezier(.22,1,.36,1);will-change:transform}
-  .sheet-bar{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 14px 10px;border-bottom:1px solid #161c1a;touch-action:none;cursor:grab;user-select:none}
+  .sheet-bar{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 14px 8px;border-bottom:1px solid #161c1a;touch-action:none;cursor:grab;user-select:none}
   .sheet-handle{width:42px;height:4px;border-radius:99px;background:#475652}
   .sheet-bar-row{width:100%;display:flex;align-items:center;justify-content:space-between}
   .sheet-pill{min-height:32px;padding:4px 12px;border-radius:999px;border:1px solid #2a3532;background:#0b0d0e;color:#ff9ec4;font:600 12px/1 system-ui,sans-serif;cursor:pointer}
@@ -199,7 +199,7 @@ function getSnapY() {
   return {
     full: 0,
     half: Math.max(0, S - Math.round(H * 0.50)),
-    down: Math.max(0, S - 64),
+    down: Math.max(0, S - 52),
   };
 }
 
