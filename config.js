@@ -92,6 +92,16 @@ export const THEME_PRESETS = {
   },
 };
 
+export const TEMPLATES = [
+  {
+    id: 'rose-heart',
+    title: 'Love — Rose & Heart',
+    badge: '3D Interactive',
+    description: 'Blooming 3D rose, beating heart, floating photo cards & wax-sealed letter.',
+    viewer: './view.html',
+  },
+];
+
 export const DEFAULT_GREETING = {
   title: 'Happy New Year 2027',
   date_label: 'New Year 2027',

@@ -53,12 +53,17 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:12px;paddi
   </section>
 
   <section id="dashboard" style="display:none;padding-top:28px">
+    <div style="margin-bottom:28px">
+      <h2 style="font-size:20px;color:#ffe3ef">Choose a Greeting</h2>
+      <p style="font-size:13px;color:#8c9995">Pick a card style to customize and share.</p>
+      <div id="templateGrid" class="grid"></div>
+    </div>
+
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
       <div>
         <h2 style="font-size:20px;color:#ffe3ef">My Greetings</h2>
         <p id="limitNote" style="font-size:13px;color:#8c9995">Create, customize, and share up to 2 greeting links.</p>
       </div>
-      <button id="createBtn" class="btn primary">+ New Greeting</button>
     </div>
     <div id="list"></div>
   </section>
@@ -66,7 +71,7 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:12px;paddi
 <div id="toast" class="toast"></div>
 
 <script type="module">
-import { supabase, generateSlug, DEFAULT_GREETING, MEDIA_BUCKET } from './supabase-client.js';
+import { supabase, generateSlug, DEFAULT_GREETING, TEMPLATES, MEDIA_BUCKET } from './supabase-client.js';
 
 const $ = (id) => document.getElementById(id);
 const toast = (msg) => {
@@ -135,9 +140,7 @@ async function loadGreetings(userId) {
 
   const count = data.length;
   $('limitNote').textContent = `${count} / 2 links used${count >= 2 ? ' (delete one to create a new link)' : ''}`;
-  $('createBtn').disabled = count >= 2;
-  $('createBtn').style.opacity = count >= 2 ? '.45' : '1';
-  $('createBtn').style.cursor = count >= 2 ? 'not-allowed' : 'pointer';
+  renderTemplates(count >= 2);
 
   if (!count) {
     list.innerHTML = '<div class="empty">No greetings yet. Click <strong>+ New Greeting</strong> to create your first one.</div>';
@@ -492,7 +495,51 @@ function openRepliesModal(greeting, replies, headingLabel, userId) {
   document.body.appendChild(modal);
 }
 
-$('createBtn').onclick = async () => {
+function renderTemplates(limitReached) {
+  const grid = $('templateGrid');
+  grid.innerHTML = '';
+  TEMPLATES.forEach((tpl) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const head = document.createElement('div');
+    head.className = 'meta';
+    const badge = document.createElement('span');
+    badge.className = 'badge pub';
+    badge.textContent = tpl.badge;
+    head.appendChild(badge);
+
+    const h = document.createElement('h3');
+    h.textContent = tpl.title;
+
+    const desc = document.createElement('p');
+    desc.style.cssText = 'font-size:13px;color:#9aa8a4';
+    desc.textContent = tpl.description;
+
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
+
+    const useBtn = document.createElement('button');
+    useBtn.className = 'btn primary';
+    useBtn.textContent = 'Use This Greeting';
+    useBtn.disabled = limitReached;
+    useBtn.style.opacity = limitReached ? '.45' : '1';
+    useBtn.style.cursor = limitReached ? 'not-allowed' : 'pointer';
+    useBtn.onclick = () => createGreeting(tpl.id);
+
+    const previewLink = document.createElement('a');
+    previewLink.className = 'btn';
+    previewLink.href = tpl.viewer;
+    previewLink.target = '_blank';
+    previewLink.textContent = 'Preview';
+
+    actions.append(useBtn, previewLink);
+    card.append(head, h, desc, actions);
+    grid.appendChild(card);
+  });
+}
+
+async function createGreeting(templateId = 'rose-heart') {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return;
   const slug = generateSlug(8);
@@ -500,6 +547,7 @@ $('createBtn').onclick = async () => {
     .from('greetings')
     .insert({
       user_id: session.user.id,
+      template_id: templateId,
       slug,
       title: DEFAULT_GREETING.title,
       date_label: DEFAULT_GREETING.date_label,
@@ -519,7 +567,7 @@ $('createBtn').onclick = async () => {
     return;
   }
   location.href = `./edit.html?id=${encodeURIComponent(data.id)}`;
-};
+}
 
 supabase.auth.onAuthStateChange((_event, nextSession) => render(nextSession));
 </script>
