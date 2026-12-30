@@ -10,18 +10,6 @@ body{min-height:100vh;min-height:100dvh;background:#030304;color:#e6ecea;font-fa
 .topbar{position:sticky;top:0;z-index:15;background:rgba(3,3,4,.94);backdrop-filter:blur(10px);border-bottom:1px solid #1b2220;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .layout{max-width:1100px;margin:0 auto;padding:14px 14px calc(36px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 380px;gap:24px;align-items:start}
 .sheet-bar{display:none}
-@media (max-width:900px){
-  body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
-  .layout{position:relative;flex:1;min-height:0;width:100%;max-width:100%;padding:0;display:block;overflow:hidden}
-  .preview-col{position:absolute;left:0;right:0;top:0;bottom:52px;z-index:1;padding:0;display:block}
-  .phone{width:100%;height:100%;max-width:none;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
-  .form-col{position:absolute;left:0;right:0;bottom:0;z-index:10;height:92%;display:flex;flex-direction:column;background:rgba(9,10,12,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #2a3532;border-radius:20px 20px 0 0;box-shadow:0 -12px 32px rgba(0,0,0,.65);transition:transform .28s cubic-bezier(.22,1,.36,1);will-change:transform}
-  .sheet-bar{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 14px 8px;border-bottom:1px solid #161c1a;touch-action:none;cursor:grab;user-select:none}
-  .sheet-handle{width:42px;height:4px;border-radius:99px;background:#475652}
-  .sheet-bar-row{width:100%;display:flex;align-items:center;justify-content:space-between}
-  .sheet-pill{min-height:32px;padding:4px 12px;border-radius:999px;border:1px solid #2a3532;background:#0b0d0e;color:#ff9ec4;font:600 12px/1 system-ui,sans-serif;cursor:pointer}
-  .sheet-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(32px + env(safe-area-inset-bottom))}
-}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 15px;border-radius:999px;border:1px solid #5a2a40;background:rgba(255,45,125,.12);color:#ff9ec4;font:600 13px/1 system-ui,sans-serif;cursor:pointer;text-decoration:none}
 .btn.primary{background:linear-gradient(135deg,#e6226b,#b0124a);border-color:#ff6ba4;color:#fff}
 .btn.ghost{background:transparent;border-color:#26302d;color:#aab5b2}
@@ -57,6 +45,18 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
 .phone{width:100%;max-width:380px;aspect-ratio:9/16;border:1px solid #26302d;border-radius:26px;overflow:hidden;background:#030304;box-shadow:0 0 36px rgba(255,45,125,.15)}
 .phone iframe{width:100%;height:100%;border:0}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#161b19;border:1px solid #4ee6a8;color:#4ee6a8;padding:10px 18px;border-radius:999px;font-size:13px;display:none;z-index:20}
+@media (max-width:900px){
+  body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  .layout{position:relative;flex:1;min-height:0;width:100%;max-width:100%;padding:0;display:block;overflow:hidden}
+  .preview-col{position:absolute;left:0;right:0;top:0;bottom:52px;z-index:1;padding:0;display:block}
+  .phone{width:100%;height:100%;max-width:none;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
+  .form-col{position:absolute;left:0;right:0;bottom:0;z-index:10;height:92%;display:flex;flex-direction:column;background:rgba(9,10,12,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #2a3532;border-radius:20px 20px 0 0;box-shadow:0 -12px 32px rgba(0,0,0,.65);transition:transform .28s cubic-bezier(.22,1,.36,1);will-change:transform}
+  .sheet-bar{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 14px 8px;border-bottom:1px solid #161c1a;touch-action:none;cursor:grab;user-select:none}
+  .sheet-handle{width:42px;height:4px;border-radius:99px;background:#475652}
+  .sheet-bar-row{width:100%;display:flex;align-items:center;justify-content:space-between}
+  .sheet-pill{min-height:32px;padding:4px 12px;border-radius:999px;border:1px solid #2a3532;background:#0b0d0e;color:#ff9ec4;font:600 12px/1 system-ui,sans-serif;cursor:pointer}
+  .sheet-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(32px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
