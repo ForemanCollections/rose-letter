@@ -54,6 +54,8 @@ export async function compressImage(file, maxDim = 1280, quality = 0.84) {
   });
 }
 
+export const SYMBOL_CHOICES = ['♡', '♥\uFE0E', '✿\uFE0E', '❀\uFE0E', '✦\uFE0E', '✨', '∞\uFE0E', '★'];
+
 export const DEFAULT_THEME = {
   bgColor: '#030304',
   glowColor: '#ff2878',
@@ -73,9 +75,10 @@ export const DEFAULT_THEME = {
   letterSize: 19,
   sealColor: '#74102a',
   coverPrompt: 'Tap to continue',
-  headerLabel: 'newyear.js',
   signOffText: 'Yours,',
-  showCodePanel: true,
+  blessingSubSymbol: '♡',
+  photoSymbol: '♡',
+  letterSymbol: '♥\uFE0E',
   enableHeartMode: true,
 };
 
