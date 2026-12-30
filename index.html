@@ -121,20 +121,35 @@ async function render(session) {
   pill.append(email, out);
   nav.appendChild(pill);
 
+  renderTemplates(false);
   await loadGreetings(session.user.id);
 }
 
 async function loadGreetings(userId) {
   const list = $('list');
   list.innerHTML = '<p style="margin-top:20px;color:#8c9995;font-size:13px">Loading your greetings…</p>';
-  const { data, error } = await supabase
-    .from('greetings')
-    .select('*')
-    .eq('user_id', userId)
-    .order('updated_at', { ascending: false });
+  let data, error;
+  try {
+    ({ data, error } = await supabase
+      .from('greetings')
+      .select('*')
+      .eq('user_id', userId)
+      .order('updated_at', { ascending: false }));
+  } catch (err) {
+    error = err;
+  }
 
   if (error) {
-    list.innerHTML = `<p style="margin-top:20px;color:#ff8095">${error.message}</p>`;
+    list.innerHTML = '';
+    const errP = document.createElement('p');
+    errP.style.cssText = 'margin-top:20px;color:#ff8095;font-size:13px';
+    errP.textContent = error.message || 'Failed to load greetings.';
+    const retry = document.createElement('button');
+    retry.className = 'btn ghost';
+    retry.style.marginTop = '10px';
+    retry.textContent = 'Retry';
+    retry.onclick = () => loadGreetings(userId);
+    list.append(errP, retry);
     return;
   }
 
@@ -569,7 +584,11 @@ async function createGreeting(templateId = 'rose-heart') {
   location.href = `./edit.html?id=${encodeURIComponent(data.id)}`;
 }
 
-supabase.auth.onAuthStateChange((_event, nextSession) => render(nextSession));
+let authTimer = 0;
+supabase.auth.onAuthStateChange((_event, nextSession) => {
+  clearTimeout(authTimer);
+  authTimer = setTimeout(() => render(nextSession), 0);
+});
 </script>
 </body>
 </html>
