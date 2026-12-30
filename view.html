@@ -5,33 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Happy New Year 2027</title>
 <style>
+:root{--bg:#030304;--glow:rgba(255,40,120,.20);--accent:#ff8fbd;--love-color:#ffe3ef;--love-font:ui-monospace,Menlo,Consolas,monospace;--love-size:19px}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:#030304;overflow:hidden;font-family:ui-monospace,Menlo,Consolas,monospace;color:#cfd6d4}
+html,body{height:100%;background:var(--bg);overflow:hidden;font-family:ui-monospace,Menlo,Consolas,monospace;color:#cfd6d4;-webkit-tap-highlight-color:transparent}
 main{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:600px;margin:auto;padding-top:env(safe-area-inset-top)}
 #stage{flex:1;min-height:0;position:relative;touch-action:none}
-canvas.gl{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 9px rgba(255,45,125,.28))}
-#stage::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 65% 36% at 50% 33%,rgba(255,40,120,.20),transparent)}
+canvas.gl{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 9px var(--glow))}
+#stage::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 65% 36% at 50% 33%,var(--glow),transparent)}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 14px;border-top:1px solid #1d2624;border-bottom:1px solid #141a19;font-size:12px}
 #state{color:#4ee6a8}
-button{font:inherit;color:#ff8fbd;background:none;border:1px solid #5a2a40;border-radius:14px;padding:4px 12px;cursor:pointer}
+button{font:inherit;color:var(--accent);background:none;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-radius:14px;padding:5px 12px;min-height:32px;cursor:pointer}
 pre{height:24%;overflow:hidden;font-size:11px;line-height:1.55;padding:6px 14px calc(6px + env(safe-area-inset-bottom));white-space:pre;color:#aab5b2}
-pre i{font-style:normal;color:#56625f}pre b{font-weight:400;color:#ff8fbd}
-#love{position:absolute;left:12px;right:12px;top:14px;z-index:1;text-align:center;pointer-events:none;font:700 19px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#ffe3ef;text-shadow:0 0 4px #ff8fbd,0 0 14px #ff2d7d,0 0 30px #ff2d7d;animation:beat 2.4s ease-in-out infinite}
-#love:not(:empty)::after{content:"♡ 01001100 ♡";display:block;font-size:10px;font-weight:400;letter-spacing:.3em;color:#ff8fbd}
+pre i{font-style:normal;color:#56625f}pre b{font-weight:400;color:var(--accent)}
+#love{position:absolute;left:12px;right:12px;top:14px;z-index:1;text-align:center;pointer-events:none;font-family:var(--love-font);font-weight:700;font-size:var(--love-size);line-height:1.45;color:var(--love-color);text-shadow:0 0 4px var(--accent),0 0 14px var(--glow),0 0 28px var(--glow);animation:beat 2.4s ease-in-out infinite}
+#love:not(:empty)::after{content:"♡ 01001100 ♡";display:block;font-size:10px;font-weight:400;letter-spacing:.3em;color:var(--accent)}
 @keyframes twinkle{0%,100%{opacity:.1}50%{opacity:.85}}
 @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media (max-width:359px){header{white-space:nowrap;font-size:11px;gap:6px}header button{white-space:nowrap;padding-left:10px;padding-right:10px}}
+@media (max-width:380px){header{white-space:nowrap;font-size:11px;gap:6px;padding:6px 10px}header button{white-space:nowrap;padding-left:10px;padding-right:10px}}
 </style>
 </head>
 <body>
 <main>
 <div id="stage"><canvas id="c" class="gl" aria-label="A blooming rose made of code characters. Tap for another message." tabindex="0"></canvas><div id="love" aria-live="polite"></div></div>
-<header><span>newyear.js</span><span id="state">● growing</span><button id="music" aria-pressed="false">♫ Music</button><button id="replay">Replay</button></header>
+<header><span id="hdrLabel">newyear.js</span><span id="state">● growing</span><button id="music" aria-pressed="false">♫ Music</button><button id="replay">Replay</button></header>
 <pre id="code"></pre>
 </main>
 <script type="module">
-import { supabase, getMediaUrl, DEFAULT_GREETING } from './supabase-client.js';
+import { supabase, getMediaUrl, hexToRgb01, DEFAULT_GREETING, DEFAULT_THEME } from './supabase-client.js';
 
 const $=id=>document.getElementById(id),cv=$('c'),stage=$('stage');
 const gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true});
@@ -60,7 +61,26 @@ if(!cfg){
   document.body.innerHTML='<div style="display:grid;place-items:center;height:100%;padding:24px;text-align:center;color:#ffe3ef"><div><h2 style="margin-bottom:10px;color:#ff8fbd">Greeting not found</h2><p style="font-size:13px;color:#aab5b2;margin-bottom:18px">This link may be private, unpublished, or removed.</p><a href="./index.html" style="color:#4ee6a8">Create your own greeting →</a></div></div>';
   throw new Error('Greeting not found');
 }
+
+const th={...DEFAULT_THEME,...(cfg.theme||{})};
 document.title=cfg.title||DEFAULT_GREETING.title;
+$('hdrLabel').textContent=th.headerLabel||'newyear.js';
+if(th.showCodePanel===false)$('code').style.display='none';
+
+/* apply CSS theme variables */
+const root=document.documentElement.style;
+root.setProperty('--bg',th.bgColor);
+root.setProperty('--glow',th.glowColor+'44');
+root.setProperty('--accent',th.accentColor);
+root.setProperty('--love-color',th.loveTextColor);
+root.setProperty('--love-font',th.loveFont);
+root.setProperty('--love-size',`${Math.max(13,Math.min(30,Number(th.loveSize)||19))}px`);
+
+function shadeHex(hex,factor){
+  const [r,g,b]=hexToRgb01(hex,[.9,.8,.6]);
+  const c=v=>Math.max(0,Math.min(255,Math.round(v*255*factor)));
+  return `rgb(${c(r)},${c(g)},${c(b)})`;
+}
 
 /* ---------- mesh: every surface is a small grid ---------- */
 const MAX=60000,STRIDE=12,V=new Float32Array(MAX*STRIDE),I=new Uint16Array(150000);
@@ -80,7 +100,7 @@ function sheet(nu,nw,point,uv,mat,shade){
   }
 }
 
-/* ---------- petals: a tight bud that opens ring by ring ---------- */
+/* ---------- petals ---------- */
 const COUNT=44;
 function petal(k,open,t){
   const f=k/(COUNT-1),r1=rnd(k),r2=rnd(k+50);
@@ -255,7 +275,7 @@ function growHeart(t){
   });
 }
 
-/* ---------- shaders ---------- */
+/* ---------- shaders with dynamic theme uniforms ---------- */
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s}
 let loc={},glyphs;
@@ -274,7 +294,9 @@ function setup(){
       gl_Position=vec4(w.x*view.x*6.+view.z*d,w.y*view.y*6.+view.w*d,-w.z*d*.2,d);
     }`));
   gl.attachShader(p,shader(gl.FRAGMENT_SHADER,`
-    precision mediump float;uniform sampler2D tex;
+    precision mediump float;
+    uniform sampler2D tex;
+    uniform vec3 uRoseDeep,uRoseLit,uRoseHi,uStemLit,uHeartPrimary,uHeartAccent;
     varying vec3 N,E;varying vec2 T;varying vec4 M;
     void main(){
       vec3 n=normalize(N),e=normalize(E);if(dot(n,e)<0.)n=-n;
@@ -285,12 +307,12 @@ function setup(){
       vec3 deep,lit,hi;float ao=1.,edge=0.;
       if(kind<.5){
         bool organ=kind>.2;
-        deep=vec3(.20,.005,.07);lit=vec3(.93,.10,.40);hi=vec3(1.,.72,.84);
+        deep=uRoseDeep;lit=uRoseLit;hi=uRoseHi;
         ao=.16+.84*smoothstep(.05,.95,v);
         edge=max(smoothstep(.945,1.,v),smoothstep(.95,1.,u)*smoothstep(.35,.9,v));
-        if(organ){lit=kind>.42?vec3(.46,.03,.36):vec3(.86,.05,.15);ao=.85;edge=0.;}
+        if(organ){lit=kind>.42?uHeartAccent:uHeartPrimary;ao=.85;edge=0.;}
       }else{
-        deep=vec3(.004,.07,.05);lit=vec3(.04,.48,.31);hi=vec3(.55,1.,.78);
+        deep=uStemLit*.15;lit=uStemLit;hi=mix(uStemLit,vec3(1.),.65);
         if(kind>1.5){
           float side=fract(v*7.-u*1.6);
           float vein=max(1.-smoothstep(.0,.05,u),(1.-smoothstep(.0,.09,side))*.6*(1.-u));
@@ -305,7 +327,16 @@ function setup(){
     }`));
   gl.linkProgram(p);gl.useProgram(p);
   for(const a of['p','n','uv','m'])loc[a]=gl.getAttribLocation(p,a);
-  for(const a of['yaw','sway','tilt','view'])loc[a]=gl.getUniformLocation(p,a);
+  for(const a of['yaw','sway','tilt','view','uRoseDeep','uRoseLit','uRoseHi','uStemLit','uHeartPrimary','uHeartAccent'])
+    loc[a]=gl.getUniformLocation(p,a);
+
+  gl.uniform3fv(loc.uRoseDeep,hexToRgb01(th.roseDeepColor,[.20,.005,.07]));
+  gl.uniform3fv(loc.uRoseLit,hexToRgb01(th.roseLitColor,[.93,.10,.40]));
+  gl.uniform3fv(loc.uRoseHi,hexToRgb01(th.roseHiColor,[1.,.72,.84]));
+  gl.uniform3fv(loc.uStemLit,hexToRgb01(th.stemColor,[.04,.48,.31]));
+  gl.uniform3fv(loc.uHeartPrimary,hexToRgb01(th.heartPrimaryColor,[.86,.05,.15]));
+  gl.uniform3fv(loc.uHeartAccent,hexToRgb01(th.heartAccentColor,[.46,.03,.36]));
+
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,V.byteLength,gl.DYNAMIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
   [['p',3,0],['n',3,3],['uv',2,6],['m',4,8]].forEach(([a,n,o])=>{
@@ -328,7 +359,7 @@ function setup(){
 /* ---------- animation ---------- */
 let W,H,yaw=.5,vel=0,tilt=.62,drag=null,start=performance.now(),shown='',last=-1;
 function fit(){
-  const d=Math.min(devicePixelRatio||1,2.5);W=stage.clientWidth;H=stage.clientHeight;
+  const d=Math.min(devicePixelRatio||1,2);W=stage.clientWidth;H=stage.clientHeight;
   cv.width=W*d;cv.height=H*d;
 }
 function frame(now){
@@ -352,7 +383,7 @@ function frame(now){
   }
   const label=t<1.6?'● growing':bloom<1?'● blooming':'● in bloom';
   if(label!==shown)$('state').textContent=shown=label;
-  type(t);
+  if(th.showCodePanel!==false)type(t);
   if(!still)requestAnimationFrame(frame);
 }
 
@@ -391,7 +422,7 @@ function begin(){
 const sky=document.createElement('div');sky.setAttribute('aria-hidden','true');sky.style.cssText='position:absolute;inset:0;overflow:hidden';
 for(let i=0;i<70;i++){
   const s=document.createElement('span'),d=1+rnd(i+200)*2;
-  s.style.cssText=`position:absolute;left:${rnd(i+300)*100}%;top:${rnd(i+400)*100}%;width:${d}px;height:${d}px;border-radius:50%;background:${i%4?'#fff':'#ffb3d1'};box-shadow:0 0 6px #ff8fbd;opacity:.6;animation:twinkle ${2+rnd(i+500)*3}s ease-in-out ${-rnd(i+600)*5}s infinite`;
+  s.style.cssText=`position:absolute;left:${rnd(i+300)*100}%;top:${rnd(i+400)*100}%;width:${d}px;height:${d}px;border-radius:50%;background:${i%4?'#fff':th.accentColor};box-shadow:0 0 6px ${th.accentColor};opacity:.6;animation:twinkle ${2+rnd(i+500)*3}s ease-in-out ${-rnd(i+600)*5}s infinite`;
   sky.appendChild(s);
 }
 stage.insertBefore(sky,cv);
@@ -402,7 +433,7 @@ if(!still){
   sky.querySelectorAll('span').forEach((el,k)=>anim(el,[{translate:'0 12px'},{translate:'0 -14px'}],6000+rnd(k+700)*6000,{direction:'alternate',delay:-rnd(k+800)*6000}));
   anim(moon,[{translate:'0 0'},{translate:'0 -10px'}],4500,{direction:'alternate'});
   const glow=document.createElement('div');
-  glow.style.cssText='position:absolute;inset:0;background:radial-gradient(ellipse 70% 40% at 50% 36%,rgba(255,45,125,.22),transparent 70%)';
+  glow.style.cssText=`position:absolute;inset:0;background:radial-gradient(ellipse 70% 40% at 50% 36%,${th.glowColor}38,transparent 70%)`;
   sky.prepend(glow);
   anim(glow,[{opacity:.2,scale:.94},{opacity:1,scale:1.08}],2600,{direction:'alternate'});
   const star=document.createElement('div');
@@ -411,7 +442,7 @@ if(!still){
   anim(star,[{opacity:0,translate:'0 0',offset:0},{opacity:.9,offset:.05},{opacity:0,translate:'260px 116px',offset:.2},{opacity:0,translate:'260px 116px',offset:1}],6000,{easing:'linear'});
 }
 
-/* ---------- unified Web Audio (custom MP3 or built-in Mohanam synth + heartbeat) ---------- */
+/* ---------- unified Web Audio ---------- */
 let ac=null,masterGain=null,musicGain=null,playing=false,synthLoop=0,when=0,bar=0,mp3Loaded=false,mp3Loading=false;
 const customAudioUrl=(!cfg.use_synth_music&&cfg.audio_path)?getMediaUrl(cfg.audio_path):null;
 
@@ -492,8 +523,11 @@ $('music').onclick=()=>toggleMusic();
 
 /* ---------- opening cover ---------- */
 const cover=document.createElement('button');
-cover.style.cssText='position:fixed;inset:0;z-index:5;width:100%;border:0;border-radius:0;background:radial-gradient(ellipse 65% 36% at 50% 33%,rgba(255,40,120,.20),transparent),#030304;color:#ffe3ef;font:400 15px/2 ui-monospace,Menlo,Consolas,monospace';
-cover.innerHTML='<span style="position:relative;animation:twinkle 2.6s ease-in-out infinite">Tap to continue</span>';
+cover.style.cssText=`position:fixed;inset:0;z-index:5;width:100%;border:0;border-radius:0;background:radial-gradient(ellipse 65% 36% at 50% 33%,${th.glowColor}33,transparent),${th.bgColor};color:${th.loveTextColor};font:400 15px/2 ui-monospace,Menlo,Consolas,monospace`;
+const coverSpan=document.createElement('span');
+coverSpan.style.cssText='position:relative;animation:twinkle 2.6s ease-in-out infinite';
+coverSpan.textContent=th.coverPrompt||'Tap to continue';
+cover.appendChild(coverSpan);
 cover.prepend(sky.cloneNode(true));
 cover.onclick=()=>{toggleMusic(true);cover.remove();$('replay').click();cv.focus()};
 document.body.appendChild(cover);
@@ -523,17 +557,17 @@ const photoList=rawPhotos.map(p=>({src:getMediaUrl(p.path),note:p.note||'',focus
 
 const view=document.createElement('button');view.setAttribute('aria-label','Close photo');
 view.style.cssText='position:fixed;inset:0;z-index:6;width:100%;display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center;border:0;border-radius:0;padding:24px;background:rgba(3,3,4,.93)';
-const big=document.createElement('img');big.alt='Memory photo';big.style.cssText='max-width:100%;max-height:100%;min-height:0;border-radius:14px;border:2px solid #ff8fbd;box-shadow:0 0 30px #ff2d7d';
-const cap=document.createElement('span');cap.style.cssText='color:#ffe3ef;font:700 17px/1.5 ui-monospace,Menlo,monospace;text-shadow:0 0 12px #ff2d7d';
+const big=document.createElement('img');big.alt='Memory photo';big.style.cssText=`max-width:100%;max-height:100%;min-height:0;border-radius:14px;border:2px solid ${th.accentColor};box-shadow:0 0 30px ${th.glowColor}`;
+const cap=document.createElement('span');cap.style.cssText=`color:${th.loveTextColor};font:700 17px/1.5 ui-monospace,Menlo,monospace;text-shadow:0 0 12px ${th.glowColor}`;
 view.append(big,cap);view.onclick=()=>view.style.display='none';document.body.appendChild(view);
 
 const PLACE=[['left:3%;top:17%',-7],['right:3%;top:17%',7],['right:5%;bottom:4%',-5]];
 const cards=PLACE.map(([pos,cardTilt],k)=>{
   const card=document.createElement('button'),img=document.createElement('img'),fx=document.createElement('span'),tag=document.createElement('span');
-  card.style.cssText=`position:absolute;${pos};width:25%;max-width:120px;aspect-ratio:3/4;padding:3px;border:1px solid #ff8fbd;border-radius:8px;background:#1a0710;box-shadow:0 0 18px rgba(255,45,125,.75);rotate:${cardTilt}deg;visibility:hidden;overflow:hidden`;
+  card.style.cssText=`position:absolute;${pos};width:25%;max-width:120px;aspect-ratio:3/4;padding:3px;border:1px solid ${th.accentColor};border-radius:8px;background:#1a0710;box-shadow:0 0 18px ${th.glowColor}bb;rotate:${cardTilt}deg;visibility:hidden;overflow:hidden`;
   img.alt='';img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:5px;display:block';
-  fx.style.cssText='position:absolute;inset:3px;background:repeating-linear-gradient(transparent 0 3px,rgba(255,120,180,.13) 3px 4px);pointer-events:none';
-  tag.style.cssText='position:absolute;left:3px;right:3px;bottom:3px;padding:1px 4px;background:rgba(20,0,10,.7);color:#ff8fbd;font:8px/1.5 ui-monospace,Menlo,monospace;text-align:left';
+  fx.style.cssText=`position:absolute;inset:3px;background:repeating-linear-gradient(transparent 0 3px,${th.accentColor}22 3px 4px);pointer-events:none`;
+  tag.style.cssText=`position:absolute;left:3px;right:3px;bottom:3px;padding:1px 4px;background:rgba(20,0,10,.72);color:${th.accentColor};font:8px/1.5 ui-monospace,Menlo,monospace;text-align:left`;
   card.append(img,fx,tag);stage.appendChild(card);
   ['pointerdown','pointerup'].forEach(ev=>card.addEventListener(ev,e=>e.stopPropagation()));
   card.onclick=()=>{big.src=img.src;cap.textContent=tag.textContent;view.style.display='flex';view.focus()};
@@ -560,15 +594,20 @@ if(photoList.length>0){
     });
   },200);
 }
-const fitCards=()=>{const small=stage.clientHeight<380;cards.slice(0,2).forEach(c=>{c.card.style.top=small?'23%':'17%';c.card.style.width=small?'21%':'25%'})};
+const fitCards=()=>{
+  const smallH=stage.clientHeight<380,smallW=stage.clientWidth<390;
+  cards.slice(0,2).forEach(c=>{c.card.style.top=smallH?'23%':'17%';c.card.style.width=(smallH||smallW)?'21%':'25%'});
+  cards[2].card.style.width=smallW?'21%':'25%';
+};
 addEventListener('resize',fitCards);fitCards();
 
 /* ---------- rose <-> heart switch + heartbeat ---------- */
 const swap=document.createElement('button');
 swap.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:auto;opacity:.4"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg>';
 swap.setAttribute('aria-label','Switch to heart');
-swap.style.cssText='position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;background:transparent;box-shadow:none;white-space:nowrap;width:46px;height:46px;padding:0;border-radius:50%;color:#c9809c;border:0;outline:none;-webkit-tap-highlight-color:transparent;user-select:none;opacity:0;visibility:hidden;transition:opacity 1s,visibility 1s';
-stage.appendChild(swap);cv.style.transition='opacity .35s';
+swap.style.cssText=`position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;background:transparent;box-shadow:none;white-space:nowrap;width:46px;height:46px;padding:0;border-radius:50%;color:${th.accentColor};border:0;outline:none;-webkit-tap-highlight-color:transparent;user-select:none;opacity:0;visibility:hidden;transition:opacity 1s,visibility 1s`;
+if(th.enableHeartMode!==false)stage.appendChild(swap);
+cv.style.transition='opacity .35s';
 ['pointerdown','pointerup'].forEach(n=>swap.addEventListener(n,e=>e.stopPropagation()));
 swap.addEventListener('pointerup',()=>{if(!playing)toggleMusic(true)});
 
@@ -612,7 +651,7 @@ setInterval(()=>{
 
 /* ---------- vintage letter + wax seal ---------- */
 const env=document.createElement('button');env.setAttribute('aria-label','Open the letter, 1 unread');
-env.style.cssText='position:absolute;left:6px;bottom:6px;z-index:2;background:transparent;border:0;padding:10px;color:#c9809c;outline:none;-webkit-tap-highlight-color:transparent;opacity:0;visibility:hidden;transition:opacity 1s,visibility 1s';
+env.style.cssText=`position:absolute;left:6px;bottom:6px;z-index:2;background:transparent;border:0;padding:10px;color:${th.accentColor};outline:none;-webkit-tap-highlight-color:transparent;opacity:0;visibility:hidden;transition:opacity 1s,visibility 1s`;
 env.innerHTML='<svg width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M2 2h20v14H2zM2 3l10 8 10-8"/></svg>';
 stage.appendChild(env);
 ['pointerdown','pointerup'].forEach(n=>env.addEventListener(n,e=>e.stopPropagation()));
@@ -625,29 +664,30 @@ const setUnread=on=>{envDot.style.display=on?'block':'none';env.setAttribute('ar
 setUnread(true);let envPopped=false;
 
 const shade=document.createElement('div');
-shade.style.cssText='position:fixed;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:28px;background:radial-gradient(ellipse 80% 55% at 50% 45%,rgba(255,45,125,.22),transparent 75%),rgba(3,3,4,.78);opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s';
+shade.style.cssText=`position:fixed;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:28px;background:radial-gradient(ellipse 80% 55% at 50% 45%,${th.glowColor}38,transparent 75%),rgba(3,3,4,.78);opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s`;
 
 const card=document.createElement('div');
 card.setAttribute('role','dialog');card.setAttribute('aria-label','Letter');
-card.style.cssText='position:relative;isolation:isolate;width:100%;max-width:330px;padding:52px 34px 34px;color:#4d0f24;font:italic 19px/1.75 "Snell Roundhand","Dancing Script",cursive,Georgia,serif';
+const lSize=Math.max(14,Math.min(26,Number(th.letterSize)||19));
+card.style.cssText=`position:relative;isolation:isolate;width:100%;max-width:330px;padding:52px 34px 34px;color:${th.letterInkColor};font-family:${th.letterFont};font-style:italic;font-size:${lSize}px;line-height:1.75`;
 
 const closeBtn=document.createElement('button');
 closeBtn.setAttribute('aria-label','Close the letter');
 closeBtn.textContent='\u2715';
-closeBtn.style.cssText='position:absolute;top:14px;right:16px;background:transparent;border:0;color:#6e0a2e;font-size:18px;padding:8px 12px';
+closeBtn.style.cssText=`position:absolute;top:14px;right:16px;background:transparent;border:0;color:${th.letterInkColor};font-size:18px;padding:8px 12px`;
 
 const dateEl=document.createElement('div');
 dateEl.textContent=`\u2022  ${cfg.date_label||DEFAULT_GREETING.date_label}  \u2022`;
-dateEl.style.cssText='text-align:center;font-size:13px;letter-spacing:.14em;color:#8a5560;margin-bottom:10px';
+dateEl.style.cssText=`text-align:center;font-size:13px;letter-spacing:.14em;color:${th.letterInkColor};opacity:.72;margin-bottom:10px`;
 
 const pSal=document.createElement('p');pSal.textContent=cfg.letter_salutation||DEFAULT_GREETING.letter_salutation;
 const pBody=document.createElement('p');pBody.style.margin='12px 0';pBody.textContent=cfg.letter_body||DEFAULT_GREETING.letter_body;
 const pSign=document.createElement('p');pSign.style.cssText='text-align:right;margin:0';
-pSign.append('Yours,',document.createElement('br'));
+pSign.append(th.signOffText||'Yours,',document.createElement('br'));
 const senderSpan=document.createElement('span');senderSpan.style.cssText='font-size:30px;line-height:1.3';
 senderSpan.textContent=cfg.sender_name||DEFAULT_GREETING.sender_name;
 pSign.append(senderSpan,' \u2665\uFE0E');
-pSign.insertAdjacentHTML('beforeend','<svg width="130" height="18" viewBox="0 0 130 18" fill="none" style="display:block;margin-left:auto"><path d="M6 9C40 18 80 2 112 7c14 3 6 11-3 8-10-4 2-12 17-10" stroke="#4d0f24" stroke-width="1.4" stroke-linecap="round" pathLength="1"/></svg>');
+pSign.insertAdjacentHTML('beforeend',`<svg width="130" height="18" viewBox="0 0 130 18" fill="none" style="display:block;margin-left:auto"><path d="M6 9C40 18 80 2 112 7c14 3 6 11-3 8-10-4 2-12 17-10" stroke="${th.letterInkColor}" stroke-width="1.4" stroke-linecap="round" pathLength="1"/></svg>`);
 const swirl=pSign.querySelector('path');
 
 const sealWrap=document.createElement('div');sealWrap.style.cssText='height:92px;margin-top:4px';
@@ -679,7 +719,9 @@ const paintPaper=()=>{
   });
   const outline=()=>{c.beginPath();pts.forEach(([x,y],k)=>k?c.lineTo(x,y):c.moveTo(x,y));c.closePath()};
   const paper=c.createRadialGradient(PW/2,PH*.44,PW*.1,PW/2,PH/2,PH*.68);
-  paper.addColorStop(0,'#f6e6c6');paper.addColorStop(.6,'#ecd4a8');paper.addColorStop(1,'#d2ad77');
+  paper.addColorStop(0,shadeHex(th.letterPaperColor,1.08));
+  paper.addColorStop(.6,th.letterPaperColor);
+  paper.addColorStop(1,shadeHex(th.letterPaperColor,.82));
   outline();c.fillStyle=paper;c.fill();c.save();c.clip();
   const blot=(x,y,r,col)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${col})`);g.addColorStop(1,`rgba(${col.split(',').slice(0,3)},0)`);c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)};
   for(let k=0;k<16;k++)blot(rnd(k+210)*PW,rnd(k+230)*PH,14+rnd(k+250)*40,'140,92,40,.09');
@@ -693,21 +735,26 @@ const paintPaper=()=>{
   c.restore();
 };
 
-/* wax seal with custom initial */
+/* wax seal with custom color & initial */
 (()=>{
   const c=sealCanvas.getContext('2d');c.scale(4,4);c.translate(48,48);
   const shape=()=>{c.beginPath();for(let k=0;k<=120;k++){const a=k/120*TAU,drip=(at,h,w)=>h*Math.exp(-Math.pow((a-at)/w,2)),
     q=36+1.4*Math.sin(a*3+2)+1.1*Math.sin(a*5+1)+.5*Math.sin(a*11)+drip(1.15,8,.16)+drip(2.7,4,.22)+drip(5.4,5,.18);
     c[k?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}c.closePath()};
-  const wax=c.createRadialGradient(-14,-18,2,0,0,46);wax.addColorStop(0,'#a82a44');wax.addColorStop(.5,'#74102a');wax.addColorStop(1,'#3d0512');
+  const wax=c.createRadialGradient(-14,-18,2,0,0,46);
+  wax.addColorStop(0,shadeHex(th.sealColor,1.45));
+  wax.addColorStop(.5,th.sealColor);
+  wax.addColorStop(1,shadeHex(th.sealColor,.52));
   shape();c.fillStyle=wax;c.fill();
   c.save();c.clip();
-  for(let k=0;k<22;k++){const a=rnd(k+600)*TAU,r=rnd(k+620)*34;c.beginPath();c.arc(Math.cos(a)*r,Math.sin(a)*r,4+rnd(k+640)*12,rnd(k+660)*TAU,rnd(k+660)*TAU+2.4);c.lineWidth=2+rnd(k+680)*4;c.strokeStyle=k%2?'rgba(40,0,10,.16)':'rgba(200,60,85,.14)';c.stroke()}
+  for(let k=0;k<22;k++){const a=rnd(k+600)*TAU,r=rnd(k+620)*34;c.beginPath();c.arc(Math.cos(a)*r,Math.sin(a)*r,4+rnd(k+640)*12,rnd(k+660)*TAU,rnd(k+660)*TAU+2.4);c.lineWidth=2+rnd(k+680)*4;c.strokeStyle=k%2?'rgba(40,0,10,.16)':'rgba(255,220,225,.14)';c.stroke()}
   shape();c.lineWidth=5;c.strokeStyle='rgba(30,0,8,.35)';c.stroke();c.restore();
   const lit=(a,b)=>{const g=c.createLinearGradient(-20,-20,20,20);g.addColorStop(0,a);g.addColorStop(1,b);return g};
   const disc=(r,f)=>{c.beginPath();c.arc(0,0,r,0,TAU);c.fillStyle=f;c.fill()};
-  disc(29,lit('#c8485f','#3a0410'));disc(26,lit('#3a0410','#c4475d'));disc(23.5,'#6f0f28');
-  const emboss=draw=>{[[.8,.9,'#35030d'],[-.6,-.7,'#d8667a'],[0,0,'#8c1a35']].forEach(([x,y,col])=>{c.save();c.translate(x,y);c.fillStyle=c.strokeStyle=col;draw();c.restore()})};
+  disc(29,lit(shadeHex(th.sealColor,1.65),shadeHex(th.sealColor,.5)));
+  disc(26,lit(shadeHex(th.sealColor,.5),shadeHex(th.sealColor,1.6)));
+  disc(23.5,th.sealColor);
+  const emboss=draw=>{[[.8,.9,shadeHex(th.sealColor,.45)],[-.6,-.7,shadeHex(th.sealColor,1.75)],[0,0,shadeHex(th.sealColor,1.2)]].forEach(([x,y,col])=>{c.save();c.translate(x,y);c.fillStyle=c.strokeStyle=col;draw();c.restore()})};
   emboss(()=>{
     c.lineWidth=.9;c.beginPath();c.arc(0,0,18.5,-1.2,4.4);c.stroke();
     for(let k=0;k<13;k++){const a=-1+k*.42,side=k%2?1:-1,x=Math.cos(a)*(18.5+side*2),y=Math.sin(a)*(18.5+side*2);c.beginPath();c.ellipse(x,y,2.4,1.1,a+side*.8+1.57,0,TAU);c.fill()}
