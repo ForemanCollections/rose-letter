@@ -49,11 +49,6 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:12px;paddi
         <button id="googleLogin" class="btn primary">Continue with Google</button>
         <a href="./view.html" class="btn">Preview Demo</a>
       </div>
-      <form id="emailForm" style="max-width:360px;margin:22px auto 0;display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-        <input id="emailInput" type="email" required placeholder="Or sign in with email magic link…" style="flex:1;min-width:210px;min-height:44px;padding:10px 14px;border-radius:999px;border:1px solid #26302d;background:#0b0d0e;color:#e6ecea;font-size:16px">
-        <button type="submit" class="btn ghost">Send Link</button>
-      </form>
-      <p id="emailHint" style="margin-top:8px;font-size:12px;color:#8c9995"></p>
     </div>
   </section>
 
@@ -88,31 +83,10 @@ async function signInWithGoogle() {
     provider: 'google',
     options: { redirectTo },
   });
-  if (error) {
-    toast(error.message.includes('not enabled') ? 'Google not enabled yet — use Email Magic Link below' : error.message);
-  }
+  if (error) toast(error.message);
 }
 
 $('googleLogin').onclick = signInWithGoogle;
-
-$('emailForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const email = $('emailInput').value.trim();
-  if (!email) return;
-  const emailRedirectTo = new URL('./index.html', location.href).href;
-  $('emailHint').textContent = 'Sending magic link…';
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo },
-  });
-  if (error) {
-    $('emailHint').textContent = error.message;
-    toast(error.message);
-  } else {
-    $('emailHint').textContent = 'Check your inbox (and spam) for the sign-in link!';
-    toast('Magic link sent!');
-  }
-};
 
 async function render(session) {
   const nav = $('navAuth');
