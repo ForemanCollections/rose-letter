@@ -145,15 +145,41 @@ async function loadGreetings(userId) {
   }
 
   const ids = data.map((g) => g.id);
-  const { data: repliesData } = await supabase
+  const { data: rawReplies } = await supabase
     .from('greeting_replies')
-    .select('id, greeting_id, sender_name, seal_initial, message, created_at')
+    .select('id, greeting_id, sender_name, seal_initial, message, created_at, read_at, is_saved')
     .in('greeting_id', ids)
     .order('created_at', { ascending: false });
 
-  const repliesByGreeting = {};
-  (repliesData || []).forEach((r) => {
-    (repliesByGreeting[r.greeting_id] ||= []).push(r);
+  const now = Date.now();
+  const DAY = 24 * 60 * 60 * 1000;
+  const SEVEN_DAYS = 7 * DAY;
+  const expiredIds = [];
+  const activeReplies = [];
+
+  (rawReplies || []).forEach((r) => {
+    const createdMs = new Date(r.created_at).getTime();
+    const readMs = r.read_at ? new Date(r.read_at).getTime() : null;
+    if ((!readMs && now - createdMs > SEVEN_DAYS) || (readMs && !r.is_saved && now - readMs > DAY)) {
+      expiredIds.push(r.id);
+    } else {
+      activeReplies.push(r);
+    }
+  });
+  if (expiredIds.length) {
+    await supabase.from('greeting_replies').delete().in('id', expiredIds);
+  }
+
+  const notifsByGreeting = {};
+  const galleryByGreeting = {};
+  activeReplies.forEach((r) => {
+    const readMs = r.read_at ? new Date(r.read_at).getTime() : null;
+    if (!readMs || now - readMs < DAY) {
+      (notifsByGreeting[r.greeting_id] ||= []).push(r);
+    }
+    if (r.is_saved) {
+      (galleryByGreeting[r.greeting_id] ||= []).push(r);
+    }
   });
 
   const grid = document.createElement('div');
@@ -204,11 +230,18 @@ async function loadGreetings(userId) {
       toast(g.is_published ? 'Share link copied!' : 'Copied (publish it first so others can view)');
     };
 
-    const gReplies = repliesByGreeting[g.id] || [];
+    const gNotifs = notifsByGreeting[g.id] || [];
+    const unreadCount = gNotifs.filter((r) => !r.read_at).length;
     const repliesBtn = document.createElement('button');
-    repliesBtn.className = 'btn ghost';
-    repliesBtn.textContent = `Replies (${gReplies.length})`;
-    repliesBtn.onclick = () => openRepliesModal(g, gReplies, userId);
+    repliesBtn.className = unreadCount ? 'btn' : 'btn ghost';
+    repliesBtn.textContent = unreadCount ? `🔔 ${unreadCount} New Reply` : `Notifications (${gNotifs.length})`;
+    repliesBtn.onclick = () => openRepliesModal(g, gNotifs, 'Notifications', userId);
+
+    const gSaved = galleryByGreeting[g.id] || [];
+    const galleryBtn = document.createElement('button');
+    galleryBtn.className = 'btn ghost';
+    galleryBtn.textContent = `Saved Gallery (${gSaved.length})`;
+    galleryBtn.onclick = () => openRepliesModal(g, gSaved, 'Saved Gallery', userId);
 
     const delBtn = document.createElement('button');
     delBtn.className = 'btn danger';
@@ -239,7 +272,7 @@ async function loadGreetings(userId) {
       }
     };
 
-    actions.append(editLink, viewLink, copyBtn, repliesBtn, delBtn);
+    actions.append(editLink, viewLink, copyBtn, repliesBtn, galleryBtn, delBtn);
     card.append(title, meta, info, actions);
     grid.appendChild(card);
   });
@@ -248,7 +281,141 @@ async function loadGreetings(userId) {
   list.appendChild(grid);
 }
 
-function openRepliesModal(greeting, replies, userId) {
+function drawVintageCard(cardEl, paperCanvas, sealCanvas, initialText) {
+  const TAU = Math.PI * 2;
+  const rnd = (i) => { const x = Math.sin(i * 91.7 + 3.1) * 43758.5; return x - Math.floor(x); };
+  const mix = (a, b, k) => a + (b - a) * k;
+  const noise = (x, k) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return mix(rnd(i + k), rnd(i + 1 + k), u); };
+
+  const PW = cardEl.offsetWidth, PH = cardEl.offsetHeight, d = Math.min(devicePixelRatio || 1, 2);
+  if (PW && PH) {
+    paperCanvas.width = PW * d; paperCanvas.height = PH * d;
+    const c = paperCanvas.getContext('2d'); c.scale(d, d);
+    const sides = [[0,0,1,0,0,1,PW],[PW,0,0,1,-1,0,PH],[PW,PH,-1,0,0,-1,PW],[0,PH,0,-1,1,0,PH]], pts = [];
+    sides.forEach(([x,y,dx,dy,nx,ny,len], m) => {
+      for (let t = 0; t < len; t += 2) {
+        let in_ = 1 + noise(t/46, m*97+11)*9 + noise(t/13, m*89+400)*4 + noise(t/4, m*83+800)*2.2;
+        [0,1].forEach((b) => { const at = (.18+.64*rnd(m*7+b+60))*len, w = 7+14*rnd(m*7+b+70); in_ += (5+9*rnd(m*7+b+80))*Math.exp(-Math.pow((t-at)/w,2)); });
+        in_ += 9*Math.exp(-Math.min(t,len-t)/14)*rnd(m+90);
+        pts.push([x+dx*t+nx*in_, y+dy*t+ny*in_]);
+      }
+    });
+    const outline = () => { c.beginPath(); pts.forEach(([x,y],k) => k ? c.lineTo(x,y) : c.moveTo(x,y)); c.closePath(); };
+    const paper = c.createRadialGradient(PW/2, PH*.44, PW*.1, PW/2, PH/2, PH*.68);
+    paper.addColorStop(0, '#f6e6c6'); paper.addColorStop(.6, '#ecd4a8'); paper.addColorStop(1, '#d2ad77');
+    outline(); c.fillStyle = paper; c.fill(); c.save(); c.clip();
+    for (let w = 50; w > 0; w -= 2) { const f = 1-w/50; outline(); c.lineWidth = w; c.strokeStyle = `rgba(${mix(176,36,f)|0},${mix(112,16,f)|0},${mix(44,5,f)|0},${.018+.10*f*f*f})`; c.stroke(); }
+    outline(); c.lineWidth = 3; c.strokeStyle = 'rgba(28,12,4,.9)'; c.stroke();
+    c.restore();
+  }
+
+  const sc = sealCanvas.getContext('2d');
+  sc.setTransform(1,0,0,1,0,0); sc.clearRect(0,0,384,384);
+  sc.scale(4,4); sc.translate(48,48);
+  const shape = () => { sc.beginPath(); for (let k = 0; k <= 120; k++) { const a = k/120*TAU, q = 36+1.4*Math.sin(a*3+2)+1.1*Math.sin(a*5+1); sc[k?'lineTo':'moveTo'](Math.cos(a)*q, Math.sin(a)*q); } sc.closePath(); };
+  const wax = sc.createRadialGradient(-14,-18,2,0,0,46);
+  wax.addColorStop(0, '#a82a44'); wax.addColorStop(.5, '#74102a'); wax.addColorStop(1, '#3d0512');
+  shape(); sc.fillStyle = wax; sc.fill();
+  const disc = (r, f) => { sc.beginPath(); sc.arc(0,0,r,0,TAU); sc.fillStyle = f; sc.fill(); };
+  disc(28, '#9c233c'); disc(24, '#6f0f28');
+  [[.8,.9,'#35030d'],[-.6,-.7,'#d8667a'],[0,0,'#8c1a35']].forEach(([x,y,col]) => {
+    sc.save(); sc.translate(x,y); sc.fillStyle = col;
+    sc.font = 'italic 400 27px "Snell Roundhand","Dancing Script",cursive,Georgia,serif';
+    sc.textAlign = 'center'; sc.textBaseline = 'middle';
+    sc.fillText((initialText || 'R').slice(0,2), 0, 2);
+    sc.restore();
+  });
+}
+
+async function openVintageReply(reply, greeting, userId, onUpdated) {
+  if (!reply.read_at) {
+    const nowIso = new Date().toISOString();
+    const { error } = await supabase
+      .from('greeting_replies')
+      .update({ read_at: nowIso, is_saved: true })
+      .eq('id', reply.id);
+    if (!error) {
+      reply.read_at = nowIso;
+      reply.is_saved = true;
+      if (onUpdated) onUpdated();
+    }
+  }
+
+  const shade = document.createElement('div');
+  shade.style.cssText = 'position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:rgba(3,3,4,.84);backdrop-filter:blur(8px)';
+
+  const card = document.createElement('div');
+  card.style.cssText = 'position:relative;isolation:isolate;width:100%;max-width:330px;padding:48px 32px 30px;color:#4d0f24;font:italic 18px/1.7 "Snell Roundhand","Dancing Script",cursive,Georgia,serif';
+
+  const closeBtn = document.createElement('button');
+  closeBtn.textContent = '\u2715';
+  closeBtn.style.cssText = 'position:absolute;top:12px;right:14px;background:transparent;border:0;color:#4d0f24;font-size:18px;padding:6px 10px;cursor:pointer';
+  closeBtn.onclick = () => shade.remove();
+
+  const dateEl = document.createElement('div');
+  dateEl.textContent = `\u2022  ${new Date(reply.created_at).toLocaleDateString()}  \u2022`;
+  dateEl.style.cssText = 'text-align:center;font-size:12px;letter-spacing:.12em;opacity:.72;margin-bottom:10px';
+
+  const sal = document.createElement('p');
+  sal.textContent = `Reply to "${greeting.title}",`;
+
+  const body = document.createElement('p');
+  body.style.cssText = 'margin:12px 0;white-space:pre-wrap';
+  body.textContent = reply.message;
+
+  const sign = document.createElement('p');
+  sign.style.cssText = 'text-align:right;margin:0;font-size:24px';
+  sign.textContent = `— ${reply.sender_name}`;
+
+  const sealWrap = document.createElement('div');
+  sealWrap.style.cssText = 'height:82px;margin-top:6px;display:flex;justify-content:center';
+  const sealCanvas = document.createElement('canvas');
+  sealCanvas.width = sealCanvas.height = 384;
+  sealCanvas.style.cssText = 'width:82px;height:82px;display:block;filter:drop-shadow(0 3px 3px rgba(50,10,0,.45))';
+  sealWrap.appendChild(sealCanvas);
+
+  const paperCanvas = document.createElement('canvas');
+  paperCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.65))';
+
+  card.append(closeBtn, dateEl, sal, body, sign, sealWrap, paperCanvas);
+
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center';
+  const saveBtn = document.createElement('button');
+  saveBtn.className = 'btn green';
+  saveBtn.textContent = reply.is_saved ? 'Saved in Gallery ✓' : 'Save to Gallery';
+  saveBtn.onclick = async () => {
+    const next = !reply.is_saved;
+    const { error } = await supabase.from('greeting_replies').update({ is_saved: next }).eq('id', reply.id);
+    if (error) toast(error.message);
+    else {
+      reply.is_saved = next;
+      saveBtn.textContent = next ? 'Saved in Gallery ✓' : 'Save to Gallery';
+      toast(next ? 'Saved to Gallery' : 'Removed from Gallery');
+      if (onUpdated) onUpdated();
+    }
+  };
+  const delBtn = document.createElement('button');
+  delBtn.className = 'btn danger';
+  delBtn.textContent = 'Delete';
+  delBtn.onclick = async () => {
+    const { error } = await supabase.from('greeting_replies').delete().eq('id', reply.id);
+    if (error) toast(error.message);
+    else {
+      toast('Reply deleted');
+      shade.remove();
+      loadGreetings(userId);
+    }
+  };
+  bar.append(saveBtn, delBtn);
+
+  shade.append(card, bar);
+  shade.onclick = (e) => { if (e.target === shade) shade.remove(); };
+  document.body.appendChild(shade);
+  requestAnimationFrame(() => drawVintageCard(card, paperCanvas, sealCanvas, reply.seal_initial));
+}
+
+function openRepliesModal(greeting, replies, headingLabel, userId) {
   const modal = document.createElement('div');
   modal.style.cssText = 'position:fixed;inset:0;z-index:30;background:rgba(3,3,4,.84);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px';
   const box = document.createElement('div');
@@ -258,58 +425,55 @@ function openRepliesModal(greeting, replies, userId) {
   head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px';
   const h = document.createElement('h3');
   h.style.cssText = 'font-size:16px;color:#ffe3ef';
-  h.textContent = `Replies to "${greeting.title}"`;
+  h.textContent = `${headingLabel} · "${greeting.title}"`;
   const close = document.createElement('button');
   close.className = 'btn ghost';
   close.textContent = 'Close';
-  close.onclick = () => modal.remove();
+  close.onclick = () => { modal.remove(); loadGreetings(userId); };
   head.append(h, close);
   box.appendChild(head);
+
+  const note = document.createElement('p');
+  note.style.cssText = 'font-size:12px;color:#8c9995';
+  note.textContent = headingLabel === 'Notifications'
+    ? 'Unread letters auto-remove after 7 days. Read notifications clear after 24 hours (saved letters stay in Gallery).'
+    : 'Your saved vintage reply letters.';
+  box.appendChild(note);
 
   if (!replies.length) {
     const empty = document.createElement('p');
     empty.style.cssText = 'font-size:13px;color:#8c9995;padding:18px 0;text-align:center';
-    empty.textContent = 'No replies yet.';
+    empty.textContent = `No ${headingLabel.toLowerCase()} yet.`;
     box.appendChild(empty);
   } else {
     replies.forEach((r) => {
-      const item = document.createElement('div');
-      item.style.cssText = 'background:#050708;border:1px solid #1d2523;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px';
-      const top = document.createElement('div');
-      top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px';
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.style.cssText = `width:100%;text-align:left;background:#050708;border:1px solid ${r.read_at ? '#1d2523' : '#ff5c99'};border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;color:#e6ecea`;
+      const left = document.createElement('div');
       const who = document.createElement('strong');
-      who.style.cssText = 'color:#ff9ec4;font-size:14px';
-      who.textContent = `${r.sender_name} · Seal "${r.seal_initial}"`;
-      const when = document.createElement('span');
-      when.style.cssText = 'font-size:11px;color:#7e8b87';
-      when.textContent = new Date(r.created_at).toLocaleString();
-      top.append(who, when);
+      who.style.cssText = 'color:#ff9ec4;font-size:14px;display:block';
+      who.textContent = `${r.read_at ? '' : '● '}${r.sender_name} · Seal "${r.seal_initial}"`;
+      const preview = document.createElement('span');
+      preview.style.cssText = 'font-size:12px;color:#9aa8a4';
+      preview.textContent = r.message.length > 60 ? r.message.slice(0, 60) + '…' : r.message;
+      left.append(who, preview);
 
-      const body = document.createElement('p');
-      body.style.cssText = 'font-size:14px;color:#e6ecea;white-space:pre-wrap';
-      body.textContent = r.message;
+      const openTag = document.createElement('span');
+      openTag.style.cssText = 'font-size:12px;color:#4ee6a8;flex-shrink:0';
+      openTag.textContent = 'Open ✉';
 
-      const rm = document.createElement('button');
-      rm.className = 'btn danger';
-      rm.style.cssText = 'align-self:flex-end;min-height:34px;padding:4px 12px;font-size:12px';
-      rm.textContent = 'Delete';
-      rm.onclick = async () => {
-        const { error } = await supabase.from('greeting_replies').delete().eq('id', r.id);
-        if (error) toast(error.message);
-        else {
-          toast('Reply deleted');
-          modal.remove();
-          loadGreetings(userId);
-        }
-      };
-
-      item.append(top, body, rm);
+      item.append(left, openTag);
+      item.onclick = () => openVintageReply(r, greeting, userId, () => {
+        who.textContent = `${r.sender_name} · Seal "${r.seal_initial}"`;
+        item.style.borderColor = '#1d2523';
+      });
       box.appendChild(item);
     });
   }
 
   modal.appendChild(box);
-  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  modal.onclick = (e) => { if (e.target === modal) { modal.remove(); loadGreetings(userId); } };
   document.body.appendChild(modal);
 }
 
