@@ -259,8 +259,6 @@ $('createBtn').onclick = async () => {
   location.href = `./edit.html?id=${encodeURIComponent(data.id)}`;
 };
 
-const { data: { session } } = await supabase.auth.getSession();
-render(session);
 supabase.auth.onAuthStateChange((_event, nextSession) => render(nextSession));
 </script>
 </body>

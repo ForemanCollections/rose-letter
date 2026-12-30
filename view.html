@@ -487,6 +487,12 @@ async function toggleMusic(forceOn){
   }
 }
 
+document.addEventListener('visibilitychange',()=>{
+  if(!bgAudio||!playing)return;
+  if(document.hidden)bgAudio.pause();
+  else bgAudio.play().catch(()=>{});
+});
+
 /* ---------- opening cover ---------- */
 const cover=document.createElement('button');
 cover.style.cssText=`position:fixed;inset:0;z-index:5;width:100%;border:0;border-radius:0;background:radial-gradient(ellipse 65% 36% at 50% 38%,${th.glowColor}33,transparent),${th.bgColor};color:${th.loveTextColor};font:500 16px/2 system-ui,-apple-system,sans-serif;cursor:pointer`;

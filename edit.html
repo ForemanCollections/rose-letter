@@ -411,7 +411,10 @@ function renderPhotos() {
     note.placeholder = 'Caption…';
     note.maxLength = 30;
     note.value = p.note || '';
-    note.oninput = () => (p.note = note.value);
+    note.oninput = () => {
+      p.note = note.value;
+      schedulePreview();
+    };
 
     const btns = document.createElement('div');
     btns.className = 'photo-btns';
