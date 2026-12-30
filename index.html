@@ -56,7 +56,7 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:12px;paddi
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
       <div>
         <h2 style="font-size:20px;color:#ffe3ef">My Greetings</h2>
-        <p style="font-size:13px;color:#8c9995">Create, customize, and share your 3D greetings.</p>
+        <p id="limitNote" style="font-size:13px;color:#8c9995">Create, customize, and share up to 2 greeting links.</p>
       </div>
       <button id="createBtn" class="btn primary">+ New Greeting</button>
     </div>
@@ -133,7 +133,13 @@ async function loadGreetings(userId) {
     return;
   }
 
-  if (!data.length) {
+  const count = data.length;
+  $('limitNote').textContent = `${count} / 2 links used${count >= 2 ? ' (delete one to create a new link)' : ''}`;
+  $('createBtn').disabled = count >= 2;
+  $('createBtn').style.opacity = count >= 2 ? '.45' : '1';
+  $('createBtn').style.cursor = count >= 2 ? 'not-allowed' : 'pointer';
+
+  if (!count) {
     list.innerHTML = '<div class="empty">No greetings yet. Click <strong>+ New Greeting</strong> to create your first one.</div>';
     return;
   }

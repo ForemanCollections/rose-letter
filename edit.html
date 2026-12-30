@@ -77,7 +77,7 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
 
     <div class="panel">
       <h2>1. Photos</h2>
-      <p class="sub">Add up to 6 photos. They float around the rose and open in the gallery.</p>
+      <p class="sub">Add up to 9 photos. 3 float at a time and cycle cleanly around the rose.</p>
       <label class="upload-btn" for="photoInput">+ Add Photos</label>
       <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" multiple style="display:none">
       <div id="photoGrid" class="photo-grid"></div>
@@ -362,8 +362,8 @@ $('photoInput').onchange = async (e) => {
   const files = Array.from(e.target.files || []);
   e.target.value = '';
   for (const file of files) {
-    if (photos.length >= 6) {
-      toast('Maximum 6 photos');
+    if (photos.length >= 9) {
+      toast('Maximum 9 photos');
       break;
     }
     try {
