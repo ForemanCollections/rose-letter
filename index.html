@@ -34,6 +34,15 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:12px;paddi
 .badge.draft{color:#ffb35c;border-color:#4d3518;background:rgba(255,179,92,.1)}
 .card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:6px}
 .card-actions .btn{flex:1;min-width:86px;min-height:40px;padding:8px 12px}
+.welcome-bar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 18px;border-radius:18px;background:linear-gradient(155deg,rgba(24,14,22,.72),rgba(10,12,14,.92));border:1px solid rgba(255,143,189,.2);margin-bottom:24px}
+.welcome-user{display:flex;align-items:center;gap:12px}
+.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#e6226b,#8a0f3b);color:#fff;font:700 16px/1 system-ui,sans-serif;flex-shrink:0;box-shadow:0 0 16px rgba(255,45,125,.3)}
+.quota-pill{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;color:#4ee6a8;background:rgba(78,230,168,.08);border:1px solid rgba(78,230,168,.25)}
+.tpl-card{background:linear-gradient(160deg,rgba(28,12,22,.82),rgba(10,12,14,.95));border:1px solid rgba(255,143,189,.25)}
+.tpl-head{display:flex;align-items:center;gap:12px}
+.tpl-icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:radial-gradient(circle at 30% 30%,rgba(255,92,153,.32),rgba(255,45,125,.08));border:1px solid rgba(255,143,189,.32);font-size:22px;flex-shrink:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:11px;color:#aebbb7;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
 .empty{text-align:center;padding:42px 18px;border:1px dashed #24302c;border-radius:14px;color:#8c9995;margin-top:20px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#161b19;border:1px solid #4ee6a8;color:#4ee6a8;padding:10px 18px;border-radius:999px;font-size:13px;display:none;z-index:20}
 .user-pill{display:flex;align-items:center;gap:10px;font-size:13px;color:#cfd6d4}
@@ -69,18 +78,25 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:12px;paddi
     </div>
   </section>
 
-  <section id="dashboard" style="display:none;padding-top:28px">
+  <section id="dashboard" style="display:none;padding-top:24px">
+    <div class="welcome-bar">
+      <div class="welcome-user">
+        <div id="userAvatar" class="avatar">S</div>
+        <div>
+          <h2 id="welcomeTitle" style="font-size:18px;color:#ffe3ef;line-height:1.25">Welcome back</h2>
+          <p style="font-size:12px;color:#9aa8a4">Customize your 3D rose &amp; share one private link.</p>
+        </div>
+      </div>
+      <span id="limitNote" class="quota-pill">0 / 2 Links Used</span>
+    </div>
+
     <div style="margin-bottom:28px">
-      <h2 style="font-size:20px;color:#ffe3ef">Choose a Greeting</h2>
-      <p style="font-size:13px;color:#8c9995">Pick a card style to customize and share.</p>
+      <h2 style="font-size:17px;color:#ffe3ef">Choose a Greeting</h2>
       <div id="templateGrid" class="grid"></div>
     </div>
 
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-      <div>
-        <h2 style="font-size:20px;color:#ffe3ef">My Greetings</h2>
-        <p id="limitNote" style="font-size:13px;color:#8c9995">Create, customize, and share up to 2 greeting links.</p>
-      </div>
+    <div>
+      <h2 style="font-size:17px;color:#ffe3ef">My Greetings</h2>
     </div>
     <div id="list"></div>
   </section>
@@ -126,6 +142,10 @@ async function render(session) {
 
   $('landing').style.display = 'none';
   $('dashboard').style.display = 'block';
+  const rawName = session.user.user_metadata?.full_name || session.user.email || 'Friend';
+  const firstName = rawName.split(/[\s@]+/)[0];
+  $('welcomeTitle').textContent = `Welcome back, ${firstName}`;
+  $('userAvatar').textContent = (firstName[0] || 'U').toUpperCase();
   nav.innerHTML = '';
   const pill = document.createElement('div');
   pill.className = 'user-pill';
@@ -171,7 +191,9 @@ async function loadGreetings(userId) {
   }
 
   const count = data.length;
-  $('limitNote').textContent = `${count} / 2 links used${count >= 2 ? ' (delete one to create a new link)' : ''}`;
+  $('limitNote').textContent = `${count} / 2 Links Used`;
+  $('limitNote').style.color = count >= 2 ? '#ffb35c' : '#4ee6a8';
+  $('limitNote').style.borderColor = count >= 2 ? 'rgba(255,179,92,.35)' : 'rgba(78,230,168,.25)';
   renderTemplates(count >= 2);
 
   if (!count) {
@@ -199,11 +221,16 @@ async function loadGreetings(userId) {
     badge.textContent = g.is_published ? 'Published' : 'Draft';
     meta.append(tplLabel, badge);
 
-    const info = document.createElement('div');
-    info.style.cssText = 'font-size:12px;color:#8c9995';
+    const chips = document.createElement('div');
+    chips.className = 'chips';
     const photoCount = Array.isArray(g.photos) ? g.photos.length : 0;
     const msgCount = Array.isArray(g.love_messages) ? g.love_messages.length : 0;
-    info.textContent = `${photoCount} photo${photoCount === 1 ? '' : 's'} · ${msgCount} blessing${msgCount === 1 ? '' : 's'} · Seal "${g.seal_initial}"`;
+    [`${photoCount} photo${photoCount === 1 ? '' : 's'}`, `${msgCount} message${msgCount === 1 ? '' : 's'}`, `Seal "${g.seal_initial}"`].forEach((txt) => {
+      const ch = document.createElement('span');
+      ch.className = 'chip';
+      ch.textContent = txt;
+      chips.appendChild(ch);
+    });
 
     const actions = document.createElement('div');
     actions.className = 'card-actions';
@@ -266,7 +293,7 @@ async function loadGreetings(userId) {
     };
 
     actions.append(editLink, viewLink, copyBtn, repliesBtn, delBtn);
-    card.append(title, meta, info, actions);
+    card.append(title, meta, chips, actions);
     grid.appendChild(card);
   });
 
@@ -615,20 +642,26 @@ function renderTemplates(limitReached) {
   grid.innerHTML = '';
   TEMPLATES.forEach((tpl) => {
     const card = document.createElement('div');
-    card.className = 'card';
+    card.className = 'card tpl-card';
 
     const head = document.createElement('div');
-    head.className = 'meta';
-    const badge = document.createElement('span');
-    badge.className = 'badge pub';
-    badge.textContent = tpl.badge;
-    head.appendChild(badge);
-
+    head.className = 'tpl-head';
+    const icon = document.createElement('div');
+    icon.className = 'tpl-icon';
+    icon.textContent = '🌹';
+    const titleWrap = document.createElement('div');
     const h = document.createElement('h3');
     h.textContent = tpl.title;
+    const badge = document.createElement('span');
+    badge.className = 'badge pub';
+    badge.style.display = 'inline-block';
+    badge.style.marginTop = '4px';
+    badge.textContent = tpl.badge;
+    titleWrap.append(h, badge);
+    head.append(icon, titleWrap);
 
     const desc = document.createElement('p');
-    desc.style.cssText = 'font-size:13px;color:#9aa8a4';
+    desc.style.cssText = 'font-size:13px;color:#aab5b2';
     desc.textContent = tpl.description;
 
     const actions = document.createElement('div');
@@ -636,7 +669,7 @@ function renderTemplates(limitReached) {
 
     const useBtn = document.createElement('button');
     useBtn.className = 'btn primary';
-    useBtn.textContent = 'Use This Greeting';
+    useBtn.textContent = limitReached ? 'Limit Reached (2/2)' : 'Use This Greeting';
     useBtn.disabled = limitReached;
     useBtn.style.opacity = limitReached ? '.45' : '1';
     useBtn.style.cursor = limitReached ? 'not-allowed' : 'pointer';
@@ -649,7 +682,7 @@ function renderTemplates(limitReached) {
     previewLink.textContent = 'Preview';
 
     actions.append(useBtn, previewLink);
-    card.append(head, h, desc, actions);
+    card.append(head, desc, actions);
     grid.appendChild(card);
   });
 }
