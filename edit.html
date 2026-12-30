@@ -3,54 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Customize Greeting — rose.letter</title>
+<title>Customize — rose.letter</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{min-height:100vh;min-height:100dvh;background:#030304;color:#e6ecea;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent}
-.topbar{position:sticky;top:0;z-index:15;background:rgba(3,3,4,.94);backdrop-filter:blur(8px);border-bottom:1px solid #1b2220;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.layout{max-width:1180px;margin:0 auto;padding:14px 14px calc(32px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 390px;gap:24px;align-items:start}
-.mobile-tabs{display:none;gap:8px;padding:10px 14px 0;max-width:1180px;margin:0 auto}
+.topbar{position:sticky;top:0;z-index:15;background:rgba(3,3,4,.94);backdrop-filter:blur(10px);border-bottom:1px solid #1b2220;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.layout{max-width:1100px;margin:0 auto;padding:14px 14px calc(36px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 380px;gap:24px;align-items:start}
+.mobile-tabs{display:none;gap:8px;padding:10px 14px 0;max-width:1100px;margin:0 auto}
 .mobile-tabs button{flex:1;min-height:44px;border-radius:12px;border:1px solid #222c29;background:#0b0d0e;color:#9aa8a4;font:600 14px/1 system-ui,sans-serif;cursor:pointer}
 .mobile-tabs button.active{border-color:#ff5c99;color:#ffe3ef;background:rgba(255,45,125,.16)}
-@media (max-width:920px){
+@media (max-width:900px){
   .layout{grid-template-columns:1fr;padding-top:12px}
   .mobile-tabs{display:flex}
   .layout[data-tab="edit"] .preview-col{display:none}
   .layout[data-tab="preview"] .form-col{display:none}
 }
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid #5a2a40;background:rgba(255,45,125,.12);color:#ff9ec4;font:600 13px/1 system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 15px;border-radius:999px;border:1px solid #5a2a40;background:rgba(255,45,125,.12);color:#ff9ec4;font:600 13px/1 system-ui,sans-serif;cursor:pointer;text-decoration:none}
 .btn.primary{background:linear-gradient(135deg,#e6226b,#b0124a);border-color:#ff6ba4;color:#fff}
 .btn.ghost{background:transparent;border-color:#26302d;color:#aab5b2}
 .btn.green{border-color:#1e4d3a;background:rgba(78,230,168,.12);color:#4ee6a8}
-.btn.sm{min-height:36px;padding:6px 11px;font-size:12px}
-.panel{background:#0b0d0e;border:1px solid #1d2523;border-radius:16px;padding:16px;margin-bottom:14px}
-.panel h2{font-size:15px;color:#ff8fbd;margin-bottom:8px}
-label{display:block;font-size:12px;color:#9aa8a4;margin:10px 0 4px}
-input[type=text],input[type=number],textarea,select{width:100%;min-height:44px;background:#050708;border:1px solid #222c29;border-radius:10px;padding:10px 12px;color:#e6ecea;font:inherit;font-size:16px}
-textarea{min-height:92px;resize:vertical}
-input:focus,textarea:focus,select:focus{outline:none;border-color:#ff5c99}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:12px}
+.panel{background:#0b0d0e;border:1px solid #1d2523;border-radius:18px;padding:18px;margin-bottom:14px}
+.panel h2{font-size:16px;color:#ffe3ef;margin-bottom:4px}
+.sub{font-size:12px;color:#8c9995;margin-bottom:12px}
+label.lbl{display:block;font-size:12px;color:#9aa8a4;margin:12px 0 4px}
+input[type=text],textarea{width:100%;min-height:44px;background:#050708;border:1px solid #222c29;border-radius:10px;padding:10px 12px;color:#e6ecea;font:inherit;font-size:16px}
+textarea{min-height:96px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:#ff5c99}
 input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#040807}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:520px){.row{grid-template-columns:1fr}}
-.color-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px;margin-top:8px}
-.color-item{display:flex;align-items:center;gap:8px;background:#050708;border:1px solid #222c29;border-radius:10px;padding:6px 10px;min-height:44px}
-.color-item input[type=color]{width:30px;height:30px;border:0;background:none;padding:0;cursor:pointer}
-.color-item span{font-size:12px;color:#cfd6d4}
-.presets,.sym-bar{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
-.sym-btn{min-width:40px;min-height:38px;border-radius:10px;border:1px solid #26302d;background:#050708;color:#ffe3ef;font-size:16px;cursor:pointer;padding:0 10px}
-.sym-btn:hover{border-color:#ff5c99;background:rgba(255,45,125,.14)}
-.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.upload-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border:1.5px dashed #5a2a40;border-radius:12px;background:rgba(255,45,125,.06);color:#ff9ec4;font:600 14px/1 system-ui,sans-serif;cursor:pointer}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;margin-top:12px}
 .photo-item{background:#050708;border:1px solid #222c29;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
 .photo-item img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px}
 .photo-btns{display:flex;gap:6px}
 .photo-btns button{flex:1}
+.theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.theme-card{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 12px;border-radius:12px;border:1px solid #222c29;background:#050708;color:#e6ecea;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer;text-align:left}
+.theme-card.active{border-color:#ff5c99;background:rgba(255,45,125,.12)}
+.swatch{width:24px;height:24px;border-radius:50%;flex-shrink:0;border:1px solid rgba(255,255,255,.25)}
+.sym-bar{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.sym-btn{min-width:42px;min-height:40px;border-radius:10px;border:1px solid #222c29;background:#050708;color:#ffe3ef;font-size:17px;cursor:pointer;padding:0 10px}
+.sym-btn.active{border-color:#ff5c99;background:rgba(255,45,125,.18);color:#ff9ec4}
+.check-row{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:#e6ecea;font-size:14px;margin-top:8px}
+.check-row input{width:20px;height:20px;accent-color:#ff2d7d}
+.share-box{display:flex;gap:8px;align-items:center}
 .preview-col{position:sticky;top:74px;display:flex;justify-content:center}
-.phone{width:100%;max-width:390px;aspect-ratio:9/16;border:1px solid #26302d;border-radius:26px;overflow:hidden;background:#030304;box-shadow:0 0 36px rgba(255,45,125,.15)}
+.phone{width:100%;max-width:380px;aspect-ratio:9/16;border:1px solid #26302d;border-radius:26px;overflow:hidden;background:#030304;box-shadow:0 0 36px rgba(255,45,125,.15)}
 .phone iframe{width:100%;height:100%;border:0}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#161b19;border:1px solid #4ee6a8;color:#4ee6a8;padding:10px 18px;border-radius:999px;font-size:13px;display:none;z-index:20}
-.share-box{display:flex;gap:8px;align-items:center;margin-top:6px}
-.check-row{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:#e6ecea;font-size:14px;margin:4px 0}
-.check-row input{width:20px;height:20px;accent-color:#ff2d7d}
 </style>
 </head>
 <body>
@@ -59,162 +61,86 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
     <a href="./index.html" class="btn ghost">← Back</a>
     <span id="statusText" style="font-size:12px;color:#8c9995">Loading…</span>
   </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <button id="previewBtn" class="btn">Preview</button>
+  <div style="display:flex;gap:8px">
     <button id="saveBtn" class="btn primary">Save</button>
     <button id="publishBtn" class="btn green">Publish</button>
   </div>
 </div>
 
 <div class="mobile-tabs">
-  <button id="tabEdit" class="active" type="button">Edit Greeting</button>
-  <button id="tabPreview" type="button">Live Preview</button>
+  <button id="tabEdit" class="active" type="button">Edit</button>
+  <button id="tabPreview" type="button">Preview</button>
 </div>
 
 <div id="layout" class="layout" data-tab="edit">
   <div class="form-col">
+
     <div class="panel">
-      <h2>1. Your Permanent Share Link</h2>
-      <p style="font-size:12px;color:#8c9995;margin-bottom:6px">Only your photos, text, and style change—this link stays the same forever.</p>
+      <h2>1. Photos</h2>
+      <p class="sub">Add up to 6 photos. They float around the rose and open in the gallery.</p>
+      <label class="upload-btn" for="photoInput">+ Add Photos</label>
+      <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" multiple style="display:none">
+      <div id="photoGrid" class="photo-grid"></div>
+    </div>
+
+    <div class="panel">
+      <h2>2. Words &amp; Letter</h2>
+      <p class="sub">Personalize the messages above the rose and the sealed letter.</p>
+      <div class="row">
+        <div>
+          <label class="lbl" for="title">Greeting Title</label>
+          <input id="title" type="text" maxlength="80">
+        </div>
+        <div>
+          <label class="lbl" for="dateLabel">Date on Letter</label>
+          <input id="dateLabel" type="text" maxlength="40">
+        </div>
+      </div>
+
+      <label class="lbl" for="blessings">Messages Above Rose (one per line)</label>
+      <div id="insertSymBar" class="sym-bar"></div>
+      <textarea id="blessings" style="min-height:120px"></textarea>
+
+      <div class="row">
+        <div>
+          <label class="lbl" for="salutation">Letter Greeting</label>
+          <input id="salutation" type="text" maxlength="60">
+        </div>
+        <div>
+          <label class="lbl" for="senderName">Your Name</label>
+          <input id="senderName" type="text" maxlength="40">
+        </div>
+      </div>
+      <label class="lbl" for="sealInitial">Wax Seal Initial (1–2 letters)</label>
+      <input id="sealInitial" type="text" maxlength="2" style="max-width:110px">
+      <label class="lbl" for="letterBody">Letter Message</label>
+      <textarea id="letterBody" maxlength="800"></textarea>
+    </div>
+
+    <div class="panel">
+      <h2>3. Look &amp; Music</h2>
+      <p class="sub">Pick a color theme, accent symbol, and background music.</p>
+      <label class="lbl">Color Theme</label>
+      <div id="themeGrid" class="theme-grid"></div>
+
+      <label class="lbl">Accent Symbol</label>
+      <div id="symbolPicker" class="sym-bar"></div>
+
+      <label class="check-row"><input id="useSynth" type="checkbox"> Use built-in soft melody</label>
+      <label class="lbl" for="audioInput">Or upload your own song (MP3 / M4A, max 6 MB)</label>
+      <input id="audioInput" type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/ogg" style="min-height:44px;color:#9aa8a4">
+      <p id="audioStatus" style="font-size:12px;color:#8c9995;margin-top:6px"></p>
+    </div>
+
+    <div class="panel">
+      <h2>4. Share Link</h2>
+      <p class="sub">Your link never changes—edit your photos or words anytime without breaking it.</p>
       <div class="share-box">
         <input id="shareUrl" type="text" readonly>
         <button id="copyShare" class="btn ghost" type="button">Copy</button>
       </div>
     </div>
 
-    <div class="panel">
-      <h2>2. Photos &amp; Memory Cards (up to 6)</h2>
-      <p style="font-size:12px;color:#8c9995;margin-bottom:8px">Uploaded photos float around the rose after it blooms and appear in the Photos gallery.</p>
-      <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" multiple style="min-height:44px">
-      <div id="photoGrid" class="photo-grid"></div>
-    </div>
-
-    <div class="panel">
-      <h2>3. Messages &amp; Titles</h2>
-      <div class="row">
-        <div>
-          <label for="title">Greeting Title</label>
-          <input id="title" type="text" maxlength="80">
-        </div>
-        <div>
-          <label for="dateLabel">Letter Date Label</label>
-          <input id="dateLabel" type="text" maxlength="40">
-        </div>
-      </div>
-      <label for="coverPrompt">Opening Screen Prompt</label>
-      <input id="coverPrompt" type="text" maxlength="40">
-
-      <label for="blessings">Messages Above Rose (one per line, max 20)</label>
-      <div id="insertSymBar" class="sym-bar" aria-label="Tap a symbol to insert into messages"></div>
-      <textarea id="blessings" style="min-height:130px;font-size:15px"></textarea>
-    </div>
-
-    <div class="panel">
-      <h2>4. Symbols &amp; Accents</h2>
-      <div class="row">
-        <div>
-          <label for="blessingSubSymbol">Message Divider Symbol</label>
-          <input id="blessingSubSymbol" type="text" maxlength="12">
-          <div id="subSymPicks" class="sym-bar"></div>
-        </div>
-        <div>
-          <label for="photoSymbol">Photo Card Symbol</label>
-          <input id="photoSymbol" type="text" maxlength="8">
-          <div id="photoSymPicks" class="sym-bar"></div>
-        </div>
-      </div>
-      <label for="letterSymbol">Letter Signature Symbol</label>
-      <input id="letterSymbol" type="text" maxlength="8" style="max-width:160px">
-      <div id="letterSymPicks" class="sym-bar"></div>
-    </div>
-
-    <div class="panel">
-      <h2>5. Colors &amp; Fonts</h2>
-      <label>Quick Color Themes</label>
-      <div id="presetBar" class="presets"></div>
-
-      <div class="color-grid">
-        <label class="color-item"><input type="color" id="cBg"><span>Sky Background</span></label>
-        <label class="color-item"><input type="color" id="cGlow"><span>Aura Glow</span></label>
-        <label class="color-item"><input type="color" id="cAccent"><span>Buttons &amp; Borders</span></label>
-        <label class="color-item"><input type="color" id="cLoveText"><span>Message Text</span></label>
-        <label class="color-item"><input type="color" id="cRoseDeep"><span>Rose Shadow</span></label>
-        <label class="color-item"><input type="color" id="cRoseLit"><span>Rose Petal</span></label>
-        <label class="color-item"><input type="color" id="cRoseHi"><span>Rose Highlight</span></label>
-        <label class="color-item"><input type="color" id="cStem"><span>Stem &amp; Leaves</span></label>
-        <label class="color-item"><input type="color" id="cHeartPrimary"><span>Heart Main</span></label>
-        <label class="color-item"><input type="color" id="cHeartAccent"><span>Heart Veins</span></label>
-        <label class="color-item"><input type="color" id="cPaper"><span>Letter Paper</span></label>
-        <label class="color-item"><input type="color" id="cInk"><span>Letter Ink</span></label>
-        <label class="color-item"><input type="color" id="cSeal"><span>Wax Seal</span></label>
-      </div>
-
-      <div class="row" style="margin-top:8px">
-        <div>
-          <label for="loveFont">Message Font</label>
-          <select id="loveFont">
-            <option value="ui-monospace,Menlo,Consolas,monospace">Modern Mono</option>
-            <option value="Georgia,'Times New Roman',serif">Classic Serif</option>
-            <option value='"Snell Roundhand","Dancing Script",cursive,Georgia,serif'>Handwritten Script</option>
-            <option value="system-ui,-apple-system,sans-serif">Clean Sans</option>
-          </select>
-        </div>
-        <div>
-          <label for="loveSize">Message Size (px)</label>
-          <input id="loveSize" type="number" min="13" max="30">
-        </div>
-      </div>
-
-      <div class="row">
-        <div>
-          <label for="letterFont">Letter Font</label>
-          <select id="letterFont">
-            <option value='"Snell Roundhand","Dancing Script",cursive,Georgia,serif'>Handwritten Script</option>
-            <option value="Georgia,'Times New Roman',serif">Classic Serif</option>
-            <option value="ui-monospace,Menlo,Consolas,monospace">Modern Mono</option>
-          </select>
-        </div>
-        <div>
-          <label for="letterSize">Letter Size (px)</label>
-          <input id="letterSize" type="number" min="14" max="26">
-        </div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2>6. Vintage Letter &amp; Wax Seal</h2>
-      <div class="row">
-        <div>
-          <label for="salutation">Salutation</label>
-          <input id="salutation" type="text" maxlength="60">
-        </div>
-        <div>
-          <label for="signOffText">Sign-off</label>
-          <input id="signOffText" type="text" maxlength="30">
-        </div>
-      </div>
-      <div class="row">
-        <div>
-          <label for="senderName">Signature Name</label>
-          <input id="senderName" type="text" maxlength="40">
-        </div>
-        <div>
-          <label for="sealInitial">Wax Seal Initial (1–2 chars)</label>
-          <input id="sealInitial" type="text" maxlength="2">
-        </div>
-      </div>
-      <label for="letterBody">Letter Message</label>
-      <textarea id="letterBody" maxlength="800"></textarea>
-    </div>
-
-    <div class="panel">
-      <h2>7. Music &amp; Heart Mode</h2>
-      <label class="check-row"><input id="useSynth" type="checkbox"> Use built-in soft melody</label>
-      <label for="audioInput">Or upload custom MP3 / M4A / OGG (max 6 MB)</label>
-      <input id="audioInput" type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/ogg" style="min-height:44px">
-      <p id="audioStatus" style="font-size:12px;color:#8c9995;margin:6px 0 10px"></p>
-      <label class="check-row"><input id="enableHeartMode" type="checkbox"> Allow switching between 3D Rose &amp; 3D Heart</label>
-    </div>
   </div>
 
   <div class="preview-col">
@@ -234,7 +160,7 @@ const toast = (msg) => {
   t.textContent = msg;
   t.style.display = 'block';
   clearTimeout(t._tid);
-  t._tid = setTimeout(() => (t.style.display = 'none'), 2600);
+  t._tid = setTimeout(() => (t.style.display = 'none'), 2500);
 };
 
 const params = new URLSearchParams(location.search);
@@ -247,6 +173,8 @@ if (!session) location.href = './index.html';
 let record = null;
 let photos = [];
 let audioPath = null;
+let activeTheme = { ...DEFAULT_THEME };
+let activeSymbol = DEFAULT_THEME.blessingSubSymbol;
 
 /* Mobile Edit / Preview tabs */
 $('tabEdit').onclick = () => {
@@ -261,8 +189,7 @@ $('tabPreview').onclick = () => {
   refreshPreview();
 };
 
-/* Tap-to-insert symbol bar for blessings */
-const insertBar = $('insertSymBar');
+/* Tap-to-insert symbols into blessings */
 SYMBOL_CHOICES.forEach((sym) => {
   const b = document.createElement('button');
   b.type = 'button';
@@ -275,74 +202,50 @@ SYMBOL_CHOICES.forEach((sym) => {
     ta.focus();
     ta.selectionStart = ta.selectionEnd = pos + sym.length;
   };
-  insertBar.appendChild(b);
+  $('insertSymBar').appendChild(b);
 });
 
-/* Symbol quick-pickers */
-function buildSymPicker(containerId, inputId) {
-  const box = $(containerId);
+/* Unified accent symbol picker */
+function renderSymbolPicker() {
+  const box = $('symbolPicker');
+  box.innerHTML = '';
   SYMBOL_CHOICES.forEach((sym) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'sym-btn';
+    b.className = 'sym-btn' + (activeSymbol === sym ? ' active' : '');
     b.textContent = sym;
     b.onclick = () => {
-      $(inputId).value = sym;
+      activeSymbol = sym;
+      renderSymbolPicker();
       refreshPreview();
     };
     box.appendChild(b);
   });
 }
-buildSymPicker('subSymPicks', 'blessingSubSymbol');
-buildSymPicker('photoSymPicks', 'photoSymbol');
-buildSymPicker('letterSymPicks', 'letterSymbol');
 
-/* Theme presets */
-const presetBar = $('presetBar');
-Object.entries(THEME_PRESETS).forEach(([, preset]) => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'btn sm ghost';
-  b.textContent = preset.name;
-  b.onclick = () => {
-    applyThemeToInputs({ ...DEFAULT_THEME, ...preset });
-    refreshPreview();
-    toast(`Applied "${preset.name}"`);
-  };
-  presetBar.appendChild(b);
-});
-
-const colorMap = {
-  cBg: 'bgColor',
-  cGlow: 'glowColor',
-  cAccent: 'accentColor',
-  cLoveText: 'loveTextColor',
-  cRoseDeep: 'roseDeepColor',
-  cRoseLit: 'roseLitColor',
-  cRoseHi: 'roseHiColor',
-  cStem: 'stemColor',
-  cHeartPrimary: 'heartPrimaryColor',
-  cHeartAccent: 'heartAccentColor',
-  cPaper: 'letterPaperColor',
-  cInk: 'letterInkColor',
-  cSeal: 'sealColor',
-};
-
-function applyThemeToInputs(t) {
-  const merged = { ...DEFAULT_THEME, ...t };
-  Object.entries(colorMap).forEach(([elId, key]) => {
-    $(elId).value = merged[key] || DEFAULT_THEME[key];
+/* 4 curated theme cards */
+function renderThemeCards() {
+  const grid = $('themeGrid');
+  grid.innerHTML = '';
+  Object.entries(THEME_PRESETS).forEach(([, preset]) => {
+    const isMatch = (activeTheme.roseLitColor || '').toLowerCase() === preset.roseLitColor.toLowerCase();
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'theme-card' + (isMatch ? ' active' : '');
+    const dot = document.createElement('span');
+    dot.className = 'swatch';
+    dot.style.background = `linear-gradient(135deg, ${preset.roseLitColor}, ${preset.roseDeepColor})`;
+    const label = document.createElement('span');
+    label.textContent = preset.name;
+    card.append(dot, label);
+    card.onclick = () => {
+      activeTheme = { ...DEFAULT_THEME, ...preset };
+      renderThemeCards();
+      refreshPreview();
+      toast(`Theme: ${preset.name}`);
+    };
+    grid.appendChild(card);
   });
-  $('loveFont').value = merged.loveFont;
-  $('loveSize').value = merged.loveSize;
-  $('letterFont').value = merged.letterFont;
-  $('letterSize').value = merged.letterSize;
-  $('coverPrompt').value = merged.coverPrompt;
-  $('signOffText').value = merged.signOffText;
-  $('blessingSubSymbol').value = merged.blessingSubSymbol ?? DEFAULT_THEME.blessingSubSymbol;
-  $('photoSymbol').value = merged.photoSymbol ?? DEFAULT_THEME.photoSymbol;
-  $('letterSymbol').value = merged.letterSymbol ?? DEFAULT_THEME.letterSymbol;
-  $('enableHeartMode').checked = merged.enableHeartMode !== false;
 }
 
 async function load() {
@@ -353,13 +256,15 @@ async function load() {
     .eq('user_id', session.user.id)
     .single();
   if (error || !data) {
-    toast('Greeting not found or access denied');
+    toast('Greeting not found');
     setTimeout(() => (location.href = './index.html'), 1200);
     return;
   }
   record = data;
   photos = Array.isArray(data.photos) ? [...data.photos] : [];
   audioPath = data.audio_path || null;
+  activeTheme = { ...DEFAULT_THEME, ...(data.theme || {}) };
+  activeSymbol = activeTheme.blessingSubSymbol || DEFAULT_THEME.blessingSubSymbol;
 
   $('title').value = data.title || '';
   $('dateLabel').value = data.date_label || '';
@@ -370,7 +275,8 @@ async function load() {
   $('sealInitial').value = data.seal_initial || 'S';
   $('letterBody').value = data.letter_body || '';
 
-  applyThemeToInputs(data.theme || {});
+  renderThemeCards();
+  renderSymbolPicker();
   updatePublishUI();
   $('shareUrl').value = new URL(`./view.html?g=${encodeURIComponent(record.slug)}`, location.href).href;
   updateAudioStatus();
@@ -386,11 +292,11 @@ function updatePublishUI() {
 
 $('copyShare').onclick = async () => {
   await navigator.clipboard.writeText($('shareUrl').value);
-  toast('Permanent share link copied!');
+  toast('Share link copied!');
 };
 
 function updateAudioStatus() {
-  $('audioStatus').textContent = audioPath ? `Uploaded track: ${audioPath.split('/').pop()}` : 'No custom MP3 uploaded';
+  $('audioStatus').textContent = audioPath ? `Uploaded: ${audioPath.split('/').pop()}` : 'No custom song uploaded';
 }
 
 function renderPhotos() {
@@ -405,23 +311,10 @@ function renderPhotos() {
 
     const note = document.createElement('input');
     note.type = 'text';
-    note.placeholder = 'Caption';
+    note.placeholder = 'Caption…';
     note.maxLength = 30;
     note.value = p.note || '';
     note.oninput = () => (p.note = note.value);
-
-    const focus = document.createElement('select');
-    [['50% 45%', 'Center'], ['50% 20%', 'Top / Face'], ['50% 75%', 'Bottom']].forEach(([val, lbl]) => {
-      const opt = document.createElement('option');
-      opt.value = val;
-      opt.textContent = lbl;
-      if ((p.focus || '50% 45%') === val) opt.selected = true;
-      focus.appendChild(opt);
-    });
-    focus.onchange = () => {
-      p.focus = focus.value;
-      img.style.objectPosition = p.focus;
-    };
 
     const btns = document.createElement('div');
     btns.className = 'photo-btns';
@@ -460,7 +353,7 @@ function renderPhotos() {
     };
 
     btns.append(up, down, rm);
-    item.append(img, note, focus, btns);
+    item.append(img, note, btns);
     grid.appendChild(item);
   });
 }
@@ -470,11 +363,11 @@ $('photoInput').onchange = async (e) => {
   e.target.value = '';
   for (const file of files) {
     if (photos.length >= 6) {
-      toast('Maximum 6 photos allowed');
+      toast('Maximum 6 photos');
       break;
     }
     try {
-      toast('Compressing & uploading photo…');
+      toast('Uploading photo…');
       const blob = await compressImage(file, 1280, 0.84);
       const path = `${session.user.id}/${greetingId}/${crypto.randomUUID()}.jpg`;
       const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, blob, {
@@ -497,12 +390,12 @@ $('audioInput').onchange = async (e) => {
   e.target.value = '';
   if (!file) return;
   if (file.size > 6 * 1024 * 1024) {
-    toast('Audio must be under 6 MB');
+    toast('Song must be under 6 MB');
     return;
   }
   const ext = file.name.split('.').pop()?.toLowerCase() || 'mp3';
   const path = `${session.user.id}/${greetingId}/song.${ext}`;
-  toast('Uploading audio…');
+  toast('Uploading song…');
   const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
     contentType: file.type || 'audio/mpeg',
     upsert: true,
@@ -515,26 +408,8 @@ $('audioInput').onchange = async (e) => {
   $('useSynth').checked = false;
   updateAudioStatus();
   refreshPreview();
-  toast('Audio uploaded');
+  toast('Song uploaded');
 };
-
-function collectTheme() {
-  const theme = {};
-  Object.entries(colorMap).forEach(([elId, key]) => {
-    theme[key] = $(elId).value;
-  });
-  theme.loveFont = $('loveFont').value;
-  theme.loveSize = Number($('loveSize').value) || 19;
-  theme.letterFont = $('letterFont').value;
-  theme.letterSize = Number($('letterSize').value) || 19;
-  theme.coverPrompt = $('coverPrompt').value.trim() || 'Tap to continue';
-  theme.signOffText = $('signOffText').value.trim() || 'Yours,';
-  theme.blessingSubSymbol = $('blessingSubSymbol').value.trim();
-  theme.photoSymbol = $('photoSymbol').value.trim();
-  theme.letterSymbol = $('letterSymbol').value.trim() || '♥\uFE0E';
-  theme.enableHeartMode = $('enableHeartMode').checked;
-  return theme;
-}
 
 function collectPayload() {
   const blessings = $('blessings')
@@ -553,7 +428,12 @@ function collectPayload() {
     letter_body: $('letterBody').value.trim(),
     sender_name: $('senderName').value.trim() || 'Yours',
     seal_initial: ($('sealInitial').value.trim() || 'S').slice(0, 2),
-    theme: collectTheme(),
+    theme: {
+      ...activeTheme,
+      blessingSubSymbol: activeSymbol,
+      photoSymbol: activeSymbol,
+      letterSymbol: activeSymbol,
+    },
   };
 }
 
@@ -561,10 +441,6 @@ function refreshPreview() {
   localStorage.setItem('greeting_preview', JSON.stringify(collectPayload()));
   $('previewFrame').src = `./view.html?preview=1&t=${Date.now()}`;
 }
-$('previewBtn').onclick = () => {
-  if (window.innerWidth <= 920) $('tabPreview').click();
-  else refreshPreview();
-};
 
 async function save(extra = {}) {
   const payload = { ...collectPayload(), ...extra };
@@ -581,7 +457,7 @@ async function save(extra = {}) {
   }
   record = data;
   updatePublishUI();
-  toast('Saved! Share link unchanged.');
+  toast('Saved!');
   return true;
 }
 
