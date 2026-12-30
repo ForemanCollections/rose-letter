@@ -324,10 +324,11 @@ function renderPhotos() {
     up.className = 'btn sm ghost';
     up.textContent = '←';
     up.disabled = idx === 0;
-    up.onclick = () => {
+    up.onclick = async () => {
       [photos[idx - 1], photos[idx]] = [photos[idx], photos[idx - 1]];
       renderPhotos();
       refreshPreview();
+      await persistFields({ photos });
     };
 
     const down = document.createElement('button');
@@ -335,10 +336,11 @@ function renderPhotos() {
     down.className = 'btn sm ghost';
     down.textContent = '→';
     down.disabled = idx === photos.length - 1;
-    down.onclick = () => {
+    down.onclick = async () => {
       [photos[idx + 1], photos[idx]] = [photos[idx], photos[idx + 1]];
       renderPhotos();
       refreshPreview();
+      await persistFields({ photos });
     };
 
     const rm = document.createElement('button');
@@ -346,10 +348,15 @@ function renderPhotos() {
     rm.className = 'btn sm ghost';
     rm.textContent = '✕';
     rm.onclick = async () => {
-      await supabase.storage.from(MEDIA_BUCKET).remove([p.path]);
-      photos.splice(idx, 1);
+      rm.disabled = true;
+      const [removed] = photos.splice(idx, 1);
+      const ok = await persistFields({ photos });
+      if (ok && removed?.path) {
+        await supabase.storage.from(MEDIA_BUCKET).remove([removed.path]);
+      }
       renderPhotos();
       refreshPreview();
+      toast('Photo removed');
     };
 
     btns.append(up, down, rm);
@@ -376,6 +383,7 @@ $('photoInput').onchange = async (e) => {
       });
       if (error) throw error;
       photos.push({ path, note: '', focus: '50% 45%' });
+      await persistFields({ photos });
       renderPhotos();
       refreshPreview();
       toast('Photo added');
@@ -406,6 +414,7 @@ $('audioInput').onchange = async (e) => {
   }
   audioPath = path;
   $('useSynth').checked = false;
+  await persistFields({ audio_path: audioPath, use_synth_music: false });
   updateAudioStatus();
   refreshPreview();
   toast('Song uploaded');
@@ -442,11 +451,12 @@ function refreshPreview() {
   $('previewFrame').src = `./view.html?preview=1&t=${Date.now()}`;
 }
 
-async function save(extra = {}) {
-  const payload = { ...collectPayload(), ...extra };
+let isSaving = false;
+
+async function persistFields(fields) {
   const { data, error } = await supabase
     .from('greetings')
-    .update(payload)
+    .update(fields)
     .eq('id', greetingId)
     .eq('user_id', session.user.id)
     .select('*')
@@ -456,9 +466,38 @@ async function save(extra = {}) {
     return false;
   }
   record = data;
-  updatePublishUI();
-  toast('Saved!');
   return true;
+}
+
+async function save(extra = {}) {
+  if (isSaving) return false;
+  isSaving = true;
+  $('saveBtn').disabled = true;
+  $('publishBtn').disabled = true;
+  $('saveBtn').textContent = 'Saving…';
+  try {
+    const payload = { ...collectPayload(), ...extra };
+    const { data, error } = await supabase
+      .from('greetings')
+      .update(payload)
+      .eq('id', greetingId)
+      .eq('user_id', session.user.id)
+      .select('*')
+      .single();
+    if (error) {
+      toast(error.message);
+      return false;
+    }
+    record = data;
+    updatePublishUI();
+    toast('Saved!');
+    return true;
+  } finally {
+    isSaving = false;
+    $('saveBtn').disabled = false;
+    $('publishBtn').disabled = false;
+    $('saveBtn').textContent = 'Save';
+  }
 }
 
 $('saveBtn').onclick = () => save();

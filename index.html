@@ -66,7 +66,7 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:12px;paddi
 <div id="toast" class="toast"></div>
 
 <script type="module">
-import { supabase, generateSlug, DEFAULT_GREETING } from './supabase-client.js';
+import { supabase, generateSlug, DEFAULT_GREETING, MEDIA_BUCKET } from './supabase-client.js';
 
 const $ = (id) => document.getElementById(id);
 const toast = (msg) => {
@@ -197,9 +197,25 @@ async function loadGreetings(userId) {
     delBtn.textContent = 'Delete';
     delBtn.onclick = async () => {
       if (!confirm(`Delete "${g.title}"?`)) return;
-      const { error: delErr } = await supabase.from('greetings').delete().eq('id', g.id);
-      if (delErr) toast(delErr.message);
-      else {
+      delBtn.disabled = true;
+      delBtn.textContent = 'Deleting…';
+      const mediaPaths = [
+        ...(Array.isArray(g.photos) ? g.photos.map((p) => p?.path) : []),
+        g.audio_path,
+      ].filter(Boolean);
+      const { error: delErr } = await supabase
+        .from('greetings')
+        .delete()
+        .eq('id', g.id)
+        .eq('user_id', userId);
+      if (delErr) {
+        delBtn.disabled = false;
+        delBtn.textContent = 'Delete';
+        toast(delErr.message);
+      } else {
+        if (mediaPaths.length) {
+          await supabase.storage.from(MEDIA_BUCKET).remove(mediaPaths);
+        }
         toast('Deleted');
         loadGreetings(userId);
       }
