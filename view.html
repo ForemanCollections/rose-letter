@@ -431,8 +431,8 @@ if(!still){
   anim(star,[{opacity:0,translate:'0 0',offset:0},{opacity:.9,offset:.05},{opacity:0,translate:'260px 116px',offset:.2},{opacity:0,translate:'260px 116px',offset:1}],6000,{easing:'linear'});
 }
 
-/* ---------- unified Web Audio ---------- */
-let ac=null,masterGain=null,musicGain=null,playing=false,mp3Loaded=false,mp3Loading=false;
+/* ---------- unified Audio (streaming music + Web Audio heartbeat) ---------- */
+let ac=null,masterGain=null,playing=false,bgAudio=null,volTimer=0;
 const trackUrl=cfg.audio_path?getMediaUrl(cfg.audio_path):DEFAULT_AUDIO_URL;
 
 function ensureAudio(){
@@ -440,37 +440,50 @@ function ensureAudio(){
   if(!ac){
     ac=new A();
     masterGain=ac.createGain();masterGain.gain.value=1;masterGain.connect(ac.destination);
-    musicGain=ac.createGain();musicGain.gain.value=0;musicGain.connect(masterGain);
   }
   return true;
 }
 
+function rampVolume(target){
+  if(!bgAudio)return;
+  clearInterval(volTimer);
+  volTimer=setInterval(()=>{
+    if(!bgAudio){clearInterval(volTimer);return}
+    const diff=target-bgAudio.volume;
+    if(Math.abs(diff)<.03){bgAudio.volume=target;clearInterval(volTimer)}
+    else bgAudio.volume=Math.max(0,Math.min(1,bgAudio.volume+diff*.2));
+  },40);
+}
+
 async function toggleMusic(forceOn){
-  if(!ensureAudio())return;
+  ensureAudio();
+  if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});
   const nextState=typeof forceOn==='boolean'?forceOn:!playing;
   if(nextState===playing)return;
   playing=nextState;
-  const now=ac.currentTime;
   if(playing){
-    await ac.resume();
-    musicGain.gain.cancelScheduledValues(now);
-    musicGain.gain.setValueAtTime(musicGain.gain.value,now);
-    musicGain.gain.linearRampToValueAtTime(heartMode?.35:.85,now+1.2);
-    if(trackUrl&&!mp3Loaded&&!mp3Loading){
-      mp3Loading=true;
-      try{
-        const res=await fetch(trackUrl);
-        const buf=await ac.decodeAudioData(await res.arrayBuffer());
-        const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
-        src.connect(musicGain);src.start();mp3Loaded=true;
-      }catch{
-        mp3Loading=false;
+    if(!bgAudio){
+      bgAudio=new Audio(trackUrl);
+      bgAudio.loop=true;
+      bgAudio.volume=0;
+      bgAudio.addEventListener('error',()=>{
+        if(bgAudio&&bgAudio.src!==new URL(DEFAULT_AUDIO_URL,location.href).href){
+          bgAudio.src=DEFAULT_AUDIO_URL;
+          bgAudio.play().catch(()=>{});
+        }
+      },{once:true});
+    }
+    try{
+      await bgAudio.play();
+      rampVolume(heartMode?.35:.85);
+    }catch{
+      if(trackUrl!==DEFAULT_AUDIO_URL){
+        bgAudio.src=DEFAULT_AUDIO_URL;
+        bgAudio.play().then(()=>rampVolume(heartMode?.35:.85)).catch(()=>{});
       }
     }
-  }else{
-    musicGain.gain.cancelScheduledValues(now);
-    musicGain.gain.setValueAtTime(musicGain.gain.value,now);
-    musicGain.gain.linearRampToValueAtTime(0,now+.5);
+  }else if(bgAudio){
+    rampVolume(0);
   }
 }
 
@@ -623,7 +636,7 @@ swap.onclick=()=>{
     heartMode=!heartMode;heartAt=performance.now();
     if(heartMode){roseView=[yaw,tilt];yaw=0;tilt=.10}else{[yaw,tilt]=roseView}
     vel=0;swap.setAttribute('aria-label',heartMode?'Switch to rose':'Switch to heart');
-    if(musicGain&&ac)musicGain.gain.setTargetAtTime(heartMode?.35:.85,ac.currentTime,.3);
+    if(playing)rampVolume(heartMode?.35:.85);
     if(!heartMode&&navigator.vibrate)navigator.vibrate(0);
     if(still)frame(start);cv.style.opacity=1;
   },350);

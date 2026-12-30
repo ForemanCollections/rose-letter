@@ -137,8 +137,8 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
       <label class="lbl">Accent Symbol</label>
       <div id="symbolPicker" class="sym-bar"></div>
 
-      <label class="lbl" for="audioInput">Upload your own song (MP3 / M4A, max 6 MB)</label>
-      <input id="audioInput" type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/ogg" style="min-height:44px;color:#9aa8a4">
+      <label class="lbl" for="audioInput">Upload your own song (MP3 / M4A / OGG, max 6 MB)</label>
+      <input id="audioInput" type="file" accept="audio/*" style="min-height:44px;color:#9aa8a4">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px">
         <p id="audioStatus" style="font-size:12px;color:#8c9995"></p>
         <button id="resetAudioBtn" class="btn sm ghost" type="button" style="display:none">Use Default Song</button>
@@ -498,22 +498,35 @@ $('audioInput').onchange = async (e) => {
     toast('Song must be under 6 MB');
     return;
   }
-  const ext = file.name.split('.').pop()?.toLowerCase() || 'mp3';
-  const path = `${session.user.id}/${greetingId}/song.${ext}`;
+  const ext = (file.name.split('.').pop()?.toLowerCase() || 'mp3').replace(/[^a-z0-9]/g, '') || 'mp3';
+  const mimeMap = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', ogg: 'audio/ogg', aac: 'audio/aac', wav: 'audio/wav', webm: 'audio/webm' };
+  const contentType = mimeMap[ext] || file.type || 'audio/mpeg';
+  const path = `${session.user.id}/${greetingId}/song-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+  const prevPath = audioPath;
+  $('audioInput').disabled = true;
+  $('resetAudioBtn').disabled = true;
   toast('Uploading song…');
-  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
-    contentType: file.type || 'audio/mpeg',
-    upsert: true,
-  });
-  if (error) {
-    toast(error.message);
-    return;
+  try {
+    const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
+      contentType,
+      upsert: false,
+    });
+    if (error) {
+      toast(error.message);
+      return;
+    }
+    audioPath = path;
+    const ok = await persistFields({ audio_path: audioPath });
+    if (ok && prevPath && prevPath !== path) {
+      await supabase.storage.from(MEDIA_BUCKET).remove([prevPath]);
+    }
+    updateAudioStatus();
+    refreshPreview();
+    toast('Song uploaded');
+  } finally {
+    $('audioInput').disabled = false;
+    $('resetAudioBtn').disabled = false;
   }
-  audioPath = path;
-  await persistFields({ audio_path: audioPath });
-  updateAudioStatus();
-  refreshPreview();
-  toast('Song uploaded');
 };
 
 function collectPayload() {
