@@ -39,7 +39,7 @@ canvas.gl{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 
   </div>
 </main>
 <script type="module">
-import { supabase, getMediaUrl, hexToRgb01, DEFAULT_GREETING, DEFAULT_THEME } from './supabase-client.js';
+import { supabase, getMediaUrl, hexToRgb01, DEFAULT_GREETING, DEFAULT_THEME, DEFAULT_AUDIO_URL } from './supabase-client.js';
 
 const $=id=>document.getElementById(id),cv=$('c'),stage=$('stage');
 const gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true});
@@ -437,7 +437,7 @@ if(!still){
 
 /* ---------- unified Web Audio ---------- */
 let ac=null,masterGain=null,musicGain=null,playing=false,synthLoop=0,when=0,bar=0,mp3Loaded=false,mp3Loading=false;
-const customAudioUrl=(!cfg.use_synth_music&&cfg.audio_path)?getMediaUrl(cfg.audio_path):null;
+const trackUrl=cfg.use_synth_music?null:(cfg.audio_path?getMediaUrl(cfg.audio_path):DEFAULT_AUDIO_URL);
 
 const DRONE=[[48,55],[45,52],[43,50],[48,55]];
 const TUNE=[[[76,2],[79,1],[81,2],[79,1]],[[76,1],[74,1],[72,1],[74,3]],[[79,2],[81,1],[84,2],[81,1]],[[79,1],[76,1],[74,1],[72,3]]];
@@ -489,11 +489,11 @@ async function toggleMusic(forceOn){
     musicGain.gain.cancelScheduledValues(now);
     musicGain.gain.setValueAtTime(musicGain.gain.value,now);
     musicGain.gain.linearRampToValueAtTime(heartMode?.35:.85,now+1.2);
-    if(customAudioUrl){
+    if(trackUrl){
       if(!mp3Loaded&&!mp3Loading){
         mp3Loading=true;
         try{
-          const res=await fetch(customAudioUrl);
+          const res=await fetch(trackUrl);
           const buf=await ac.decodeAudioData(await res.arrayBuffer());
           const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
           src.connect(musicGain);src.start();mp3Loaded=true;

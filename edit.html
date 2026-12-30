@@ -126,7 +126,7 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
       <label class="lbl">Accent Symbol</label>
       <div id="symbolPicker" class="sym-bar"></div>
 
-      <label class="check-row"><input id="useSynth" type="checkbox"> Use built-in soft melody</label>
+      <label class="check-row"><input id="useSynth" type="checkbox"> Use built-in soft melody instead of default song</label>
       <label class="lbl" for="audioInput">Or upload your own song (MP3 / M4A, max 6 MB)</label>
       <input id="audioInput" type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/ogg" style="min-height:44px;color:#9aa8a4">
       <p id="audioStatus" style="font-size:12px;color:#8c9995;margin-top:6px"></p>
@@ -296,7 +296,7 @@ $('copyShare').onclick = async () => {
 };
 
 function updateAudioStatus() {
-  $('audioStatus').textContent = audioPath ? `Uploaded: ${audioPath.split('/').pop()}` : 'No custom song uploaded';
+  $('audioStatus').textContent = audioPath ? `Uploaded: ${audioPath.split('/').pop()}` : 'Using default song (default-audio.mp3)';
 }
 
 function renderPhotos() {

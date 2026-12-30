@@ -131,6 +131,8 @@ export const THEME_PRESETS = {
   },
 };
 
+export const DEFAULT_AUDIO_URL = './default-audio.mp3';
+
 export const DEFAULT_GREETING = {
   title: 'Happy New Year 2027',
   date_label: 'New Year 2027',
@@ -148,7 +150,7 @@ export const DEFAULT_GREETING = {
   ],
   photos: [],
   audio_path: null,
-  use_synth_music: true,
+  use_synth_music: false,
   letter_salutation: 'My love,',
   letter_body:
     'every bloom here is for you. In this new year, I still choose you, today and always.',
