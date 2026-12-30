@@ -144,46 +144,9 @@ async function loadGreetings(userId) {
     return;
   }
 
-  const ids = data.map((g) => g.id);
-  const { data: rawReplies } = await supabase
-    .from('greeting_replies')
-    .select('id, greeting_id, sender_name, seal_initial, message, created_at, read_at, is_saved')
-    .in('greeting_id', ids)
-    .order('created_at', { ascending: false });
-
-  const now = Date.now();
-  const DAY = 24 * 60 * 60 * 1000;
-  const SEVEN_DAYS = 7 * DAY;
-  const expiredIds = [];
-  const activeReplies = [];
-
-  (rawReplies || []).forEach((r) => {
-    const createdMs = new Date(r.created_at).getTime();
-    const readMs = r.read_at ? new Date(r.read_at).getTime() : null;
-    if ((!readMs && now - createdMs > SEVEN_DAYS) || (readMs && !r.is_saved && now - readMs > DAY)) {
-      expiredIds.push(r.id);
-    } else {
-      activeReplies.push(r);
-    }
-  });
-  if (expiredIds.length) {
-    await supabase.from('greeting_replies').delete().in('id', expiredIds);
-  }
-
-  const notifsByGreeting = {};
-  const galleryByGreeting = {};
-  activeReplies.forEach((r) => {
-    const readMs = r.read_at ? new Date(r.read_at).getTime() : null;
-    if (!readMs || now - readMs < DAY) {
-      (notifsByGreeting[r.greeting_id] ||= []).push(r);
-    }
-    if (r.is_saved) {
-      (galleryByGreeting[r.greeting_id] ||= []).push(r);
-    }
-  });
-
   const grid = document.createElement('div');
   grid.className = 'grid';
+  const replyButtons = {};
 
   data.forEach((g) => {
     const card = document.createElement('div');
@@ -230,18 +193,17 @@ async function loadGreetings(userId) {
       toast(g.is_published ? 'Share link copied!' : 'Copied (publish it first so others can view)');
     };
 
-    const gNotifs = notifsByGreeting[g.id] || [];
-    const unreadCount = gNotifs.filter((r) => !r.read_at).length;
     const repliesBtn = document.createElement('button');
-    repliesBtn.className = unreadCount ? 'btn' : 'btn ghost';
-    repliesBtn.textContent = unreadCount ? `🔔 ${unreadCount} New Reply` : `Notifications (${gNotifs.length})`;
-    repliesBtn.onclick = () => openRepliesModal(g, gNotifs, 'Notifications', userId);
+    repliesBtn.className = 'btn ghost';
+    repliesBtn.textContent = 'Notifications (…)';
+    repliesBtn.onclick = () => openRepliesModal(g, [], 'Notifications', userId);
 
-    const gSaved = galleryByGreeting[g.id] || [];
     const galleryBtn = document.createElement('button');
     galleryBtn.className = 'btn ghost';
-    galleryBtn.textContent = `Saved Gallery (${gSaved.length})`;
-    galleryBtn.onclick = () => openRepliesModal(g, gSaved, 'Saved Gallery', userId);
+    galleryBtn.textContent = 'Saved Gallery (…)';
+    galleryBtn.onclick = () => openRepliesModal(g, [], 'Saved Gallery', userId);
+
+    replyButtons[g.id] = { repliesBtn, galleryBtn };
 
     const delBtn = document.createElement('button');
     delBtn.className = 'btn danger';
@@ -279,6 +241,59 @@ async function loadGreetings(userId) {
 
   list.innerHTML = '';
   list.appendChild(grid);
+
+  /* Load notifications & Saved Gallery asynchronously without blocking cards */
+  const ids = data.map((g) => g.id);
+  const { data: rawReplies } = await supabase
+    .from('greeting_replies')
+    .select('id, greeting_id, sender_name, seal_initial, message, created_at, read_at, is_saved')
+    .in('greeting_id', ids)
+    .order('created_at', { ascending: false });
+
+  const now = Date.now();
+  const DAY = 24 * 60 * 60 * 1000;
+  const SEVEN_DAYS = 7 * DAY;
+  const expiredIds = [];
+  const activeReplies = [];
+
+  (rawReplies || []).forEach((r) => {
+    const createdMs = new Date(r.created_at).getTime();
+    const readMs = r.read_at ? new Date(r.read_at).getTime() : null;
+    if ((!readMs && now - createdMs > SEVEN_DAYS) || (readMs && !r.is_saved && now - readMs > DAY)) {
+      expiredIds.push(r.id);
+    } else {
+      activeReplies.push(r);
+    }
+  });
+  if (expiredIds.length) {
+    supabase.from('greeting_replies').delete().in('id', expiredIds);
+  }
+
+  const notifsByGreeting = {};
+  const galleryByGreeting = {};
+  activeReplies.forEach((r) => {
+    const readMs = r.read_at ? new Date(r.read_at).getTime() : null;
+    if (!readMs || now - readMs < DAY) {
+      (notifsByGreeting[r.greeting_id] ||= []).push(r);
+    }
+    if (r.is_saved) {
+      (galleryByGreeting[r.greeting_id] ||= []).push(r);
+    }
+  });
+
+  data.forEach((g) => {
+    const btns = replyButtons[g.id];
+    if (!btns) return;
+    const gNotifs = notifsByGreeting[g.id] || [];
+    const unreadCount = gNotifs.filter((r) => !r.read_at).length;
+    btns.repliesBtn.className = unreadCount ? 'btn' : 'btn ghost';
+    btns.repliesBtn.textContent = unreadCount ? `🔔 ${unreadCount} New Reply` : `Notifications (${gNotifs.length})`;
+    btns.repliesBtn.onclick = () => openRepliesModal(g, gNotifs, 'Notifications', userId);
+
+    const gSaved = galleryByGreeting[g.id] || [];
+    btns.galleryBtn.textContent = `Saved Gallery (${gSaved.length})`;
+    btns.galleryBtn.onclick = () => openRepliesModal(g, gSaved, 'Saved Gallery', userId);
+  });
 }
 
 function drawVintageCard(cardEl, paperCanvas, sealCanvas, initialText) {
