@@ -4,14 +4,6 @@
     {
       "source": "/g/:slug",
       "destination": "/view.html?g=:slug"
-    },
-    {
-      "source": "/b/:slug",
-      "destination": "/bond.html?g=:slug"
-    },
-    {
-      "source": "/l/:slug",
-      "destination": "/lanterns.html?g=:slug"
     }
   ]
 }
