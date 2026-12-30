@@ -12,13 +12,15 @@ body{min-height:100vh;min-height:100dvh;background:#030304;color:#e6ecea;font-fa
 .sheet-bar{display:none}
 @media (max-width:900px){
   body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
-  .layout{flex:1;min-height:0;width:100%;max-width:100%;padding:0;display:flex;flex-direction:column;gap:0;overflow:hidden}
-  .preview-col{order:-1;position:relative;top:0;height:44dvh;flex-shrink:0;padding:8px 12px;transition:height .25s ease,padding .25s ease;overflow:hidden;display:flex;justify-content:center;align-items:center;background:#030304}
-  .layout[data-sheet="full"] .preview-col{height:0;padding-top:0;padding-bottom:0}
-  .phone{height:100%;width:auto;max-width:100%;max-height:100%;aspect-ratio:9/16;border-radius:18px}
-  .form-col{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#07080a;border-top:1px solid #222c29;border-radius:18px 18px 0 0;padding:0 12px calc(28px + env(safe-area-inset-bottom))}
-  .sheet-bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:10px 4px 8px;background:rgba(7,8,10,.96);backdrop-filter:blur(8px);border-bottom:1px solid #161c1a;margin-bottom:12px}
-  .sheet-pill{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid #2a3532;background:#0b0d0e;color:#ff9ec4;font:600 12px/1 system-ui,sans-serif;cursor:pointer}
+  .layout{position:relative;flex:1;min-height:0;width:100%;max-width:100%;padding:0;display:block;overflow:hidden}
+  .preview-col{position:absolute;inset:0;z-index:1;padding:0;display:block;top:0}
+  .phone{width:100%;height:100%;max-width:none;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none}
+  .form-col{position:absolute;left:0;right:0;bottom:0;z-index:10;height:92%;display:flex;flex-direction:column;background:rgba(9,10,12,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid #2a3532;border-radius:20px 20px 0 0;box-shadow:0 -12px 32px rgba(0,0,0,.65);transition:transform .28s cubic-bezier(.22,1,.36,1);will-change:transform}
+  .sheet-bar{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 14px 10px;border-bottom:1px solid #161c1a;touch-action:none;cursor:grab;user-select:none}
+  .sheet-handle{width:42px;height:4px;border-radius:99px;background:#475652}
+  .sheet-bar-row{width:100%;display:flex;align-items:center;justify-content:space-between}
+  .sheet-pill{min-height:32px;padding:4px 12px;border-radius:999px;border:1px solid #2a3532;background:#0b0d0e;color:#ff9ec4;font:600 12px/1 system-ui,sans-serif;cursor:pointer}
+  .sheet-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(32px + env(safe-area-inset-bottom))}
 }
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 15px;border-radius:999px;border:1px solid #5a2a40;background:rgba(255,45,125,.12);color:#ff9ec4;font:600 13px/1 system-ui,sans-serif;cursor:pointer;text-decoration:none}
 .btn.primary{background:linear-gradient(135deg,#e6226b,#b0124a);border-color:#ff6ba4;color:#fff}
@@ -70,11 +72,18 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
 </div>
 
 <div id="layout" class="layout" data-sheet="half">
-  <div class="form-col">
-    <div class="sheet-bar">
-      <span style="font-size:12px;color:#8c9995;font-weight:600">Customize</span>
-      <button id="sheetToggle" class="sheet-pill" type="button">⇕ Full Screen</button>
+  <div id="formSheet" class="form-col">
+    <div id="sheetBar" class="sheet-bar">
+      <div class="sheet-handle"></div>
+      <div class="sheet-bar-row">
+        <span style="font-size:12px;color:#8c9995;font-weight:600">Customize</span>
+        <div style="display:flex;gap:6px">
+          <button id="sheetDown" class="sheet-pill" type="button">Preview</button>
+          <button id="sheetToggle" class="sheet-pill" type="button">Full</button>
+        </div>
+      </div>
     </div>
+    <div class="sheet-scroll">
 
     <div class="panel">
       <h2>1. Photos</h2>
@@ -141,7 +150,7 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
         <button id="copyShare" class="btn ghost" type="button">Copy</button>
       </div>
     </div>
-
+    </div>
   </div>
 
   <div class="preview-col">
@@ -177,12 +186,82 @@ let audioPath = null;
 let activeTheme = { ...DEFAULT_THEME };
 let activeSymbol = DEFAULT_THEME.blessingSubSymbol;
 
-/* Mobile Half / Full sheet toggle */
-$('sheetToggle').onclick = () => {
-  const full = $('layout').dataset.sheet === 'full';
-  $('layout').dataset.sheet = full ? 'half' : 'full';
-  $('sheetToggle').textContent = full ? '⇕ Full Screen' : '⇕ Show Preview';
+/* Mobile draggable bottom sheet (down / half / full) */
+const layoutEl = $('layout');
+const sheetEl = $('formSheet');
+const sheetBar = $('sheetBar');
+const previewCol = document.querySelector('.preview-col');
+let sheetSnap = 'half';
+
+function getSnapY() {
+  const H = layoutEl.clientHeight;
+  const S = sheetEl.offsetHeight || Math.round(H * 0.92);
+  return {
+    full: 0,
+    half: Math.max(0, S - Math.round(H * 0.50)),
+    down: Math.max(0, S - 64),
+  };
+}
+
+function applySnap(mode) {
+  sheetSnap = mode;
+  if (window.innerWidth > 900) {
+    sheetEl.style.transform = '';
+    return;
+  }
+  const pts = getSnapY();
+  sheetEl.style.transform = `translateY(${pts[mode]}px)`;
+  $('sheetDown').textContent = mode === 'down' ? 'Half' : 'Preview';
+  $('sheetToggle').textContent = mode === 'full' ? 'Half' : 'Full';
+}
+
+$('sheetDown').onclick = (e) => {
+  e.stopPropagation();
+  applySnap(sheetSnap === 'down' ? 'half' : 'down');
 };
+$('sheetToggle').onclick = (e) => {
+  e.stopPropagation();
+  applySnap(sheetSnap === 'full' ? 'half' : 'full');
+};
+
+let dragState = null;
+sheetBar.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button') || window.innerWidth > 900) return;
+  const pts = getSnapY();
+  dragState = { startY: e.clientY, baseY: pts[sheetSnap], curY: pts[sheetSnap] };
+  sheetEl.style.transition = 'none';
+  previewCol.style.pointerEvents = 'none';
+  sheetBar.setPointerCapture(e.pointerId);
+});
+sheetBar.addEventListener('pointermove', (e) => {
+  if (!dragState) return;
+  const pts = getSnapY();
+  const y = Math.max(0, Math.min(pts.down, dragState.baseY + (e.clientY - dragState.startY)));
+  dragState.curY = y;
+  sheetEl.style.transform = `translateY(${y}px)`;
+});
+function endDrag() {
+  if (!dragState) return;
+  const pts = getSnapY();
+  const delta = dragState.curY - dragState.baseY;
+  const cur = dragState.curY;
+  dragState = null;
+  sheetEl.style.transition = '';
+  previewCol.style.pointerEvents = '';
+  const entries = Object.entries(pts).sort((a, b) => Math.abs(a[1] - cur) - Math.abs(b[1] - cur));
+  let next = entries[0][0];
+  if (Math.abs(delta) > 25) {
+    if (delta < 0 && sheetSnap === 'down') next = 'half';
+    else if (delta < 0 && sheetSnap === 'half') next = 'full';
+    else if (delta > 0 && sheetSnap === 'full') next = 'half';
+    else if (delta > 0 && sheetSnap === 'half') next = 'down';
+  }
+  applySnap(next);
+}
+sheetBar.addEventListener('pointerup', endDrag);
+sheetBar.addEventListener('pointercancel', endDrag);
+addEventListener('resize', () => applySnap(sheetSnap));
+requestAnimationFrame(() => applySnap('half'));
 
 /* Auto-sync live preview as user edits */
 let previewTimer = 0;
