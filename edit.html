@@ -544,7 +544,6 @@ function collectPayload() {
     love_messages: blessings,
     photos,
     audio_path: audioPath,
-    previewPlaceholders: $('previewPlaceholders').checked,
     letter_salutation: $('salutation').value.trim() || 'My love,',
     letter_body: $('letterBody').value.trim(),
     sender_name: $('senderName').value.trim() || 'Yours',
@@ -559,7 +558,10 @@ function collectPayload() {
 }
 
 function refreshPreview() {
-  localStorage.setItem('greeting_preview', JSON.stringify(collectPayload()));
+  localStorage.setItem('greeting_preview', JSON.stringify({
+    ...collectPayload(),
+    previewPlaceholders: $('previewPlaceholders').checked,
+  }));
   $('previewFrame').src = `./view.html?preview=1&t=${Date.now()}`;
 }
 
