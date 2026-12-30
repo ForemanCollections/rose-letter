@@ -717,15 +717,12 @@ sealBox.appendChild(sealCanvas);sealWrap.appendChild(sealBox);
 card.append(closeBtn,dateEl,pSal,pBody,pSign,sealWrap);
 shade.appendChild(card);document.body.appendChild(shade);
 
-/* painted torn paper background */
-const paperCanvas=document.createElement('canvas');paperCanvas.setAttribute('aria-hidden','true');
-paperCanvas.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.65))';
-card.appendChild(paperCanvas);
+/* painted torn paper background helper */
 const noise=(x,k)=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return mix(rnd(i+k),rnd(i+1+k),u)};
-const paintPaper=()=>{
-  const PW=card.offsetWidth,PH=card.offsetHeight,d=Math.min(devicePixelRatio||1,2);
+const paintPaperTo=(targetCard,targetCanvas)=>{
+  const PW=targetCard.offsetWidth,PH=targetCard.offsetHeight,d=Math.min(devicePixelRatio||1,2);
   if(!PW||!PH)return;
-  paperCanvas.width=PW*d;paperCanvas.height=PH*d;const c=paperCanvas.getContext('2d');c.scale(d,d);
+  targetCanvas.width=PW*d;targetCanvas.height=PH*d;const c=targetCanvas.getContext('2d');c.scale(d,d);
   const sides=[[0,0,1,0,0,1,PW],[PW,0,0,1,-1,0,PH],[PW,PH,-1,0,0,-1,PW],[0,PH,0,-1,1,0,PH]],pts=[];
   sides.forEach(([x,y,dx,dy,nx,ny,len],m)=>{
     for(let t=0;t<len;t+=2){
@@ -752,10 +749,14 @@ const paintPaper=()=>{
   for(let k=0;k<5;k++){const [x,y]=pts[rnd(k+330)*pts.length|0];blot(x,y,7,'255,122,44,.55')}
   c.restore();
 };
+const paintPaper=()=>{paintPaperTo(card,paperCanvas);if(replyCard.style.display!=='none')paintPaperTo(replyCard,replyPaperCanvas)};
 
-/* wax seal */
-(()=>{
-  const c=sealCanvas.getContext('2d');c.scale(4,4);c.translate(48,48);
+/* wax seal helper */
+const drawWaxSeal=(canvasEl,initialText)=>{
+  const c=canvasEl.getContext('2d');
+  c.setTransform(1,0,0,1,0,0);
+  c.clearRect(0,0,canvasEl.width,canvasEl.height);
+  c.scale(4,4);c.translate(48,48);
   const shape=()=>{c.beginPath();for(let k=0;k<=120;k++){const a=k/120*TAU,drip=(at,h,w)=>h*Math.exp(-Math.pow((a-at)/w,2)),
     q=36+1.4*Math.sin(a*3+2)+1.1*Math.sin(a*5+1)+.5*Math.sin(a*11)+drip(1.15,8,.16)+drip(2.7,4,.22)+drip(5.4,5,.18);
     c[k?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}c.closePath()};
@@ -779,16 +780,143 @@ const paintPaper=()=>{
     const x=Math.cos(-1.57)*18.5,y=Math.sin(-1.57)*18.5;
     for(let k=0;k<5;k++){const a=k/5*TAU;c.beginPath();c.arc(x+Math.cos(a)*2,y+Math.sin(a)*2,1.7,0,TAU);c.fill()}
   });
-  const initial=(cfg.seal_initial||'S').slice(0,2);
+  const initial=(initialText||'S').slice(0,2);
   emboss(()=>{c.font='italic 400 27px "Snell Roundhand","Dancing Script",cursive,Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText(initial,0,2)});
   c.lineCap='round';
   [[31,3.5,4.4,2.6,.38],[32,4.75,4.95,1.8,.45],[31,.5,1.0,1.4,.2]].forEach(([r,a,b,w,o])=>{c.beginPath();c.arc(0,0,r,a,b);c.lineWidth=w;c.strokeStyle=`rgba(255,215,220,${o})`;c.stroke()});
-})();
+};
+drawWaxSeal(sealCanvas,cfg.seal_initial||'S');
+
+/* ---------- reply page on the letter ---------- */
+const replyTrigger=document.createElement('button');
+replyTrigger.type='button';
+replyTrigger.textContent='Reply \u2709';
+replyTrigger.style.cssText=`display:${(!isPreview&&cfg.id)?'block':'none'};margin:10px auto 0;padding:7px 18px;border-radius:999px;border:1px solid ${th.letterInkColor}55;background:${th.letterInkColor}14;color:${th.letterInkColor};font:600 13px/1 system-ui,sans-serif;cursor:pointer`;
+card.appendChild(replyTrigger);
+
+const replyCard=document.createElement('div');
+replyCard.setAttribute('role','dialog');replyCard.setAttribute('aria-label','Reply Letter');
+replyCard.style.cssText=`display:none;position:relative;isolation:isolate;width:100%;max-width:340px;padding:44px 28px 28px;color:${th.letterInkColor};font-family:${th.letterFont};font-style:italic;font-size:17px;line-height:1.55`;
+
+const replyBackBtn=document.createElement('button');
+replyBackBtn.type='button';replyBackBtn.textContent='← Letter';
+replyBackBtn.style.cssText=`position:absolute;top:12px;left:14px;background:transparent;border:0;color:${th.letterInkColor};font:600 13px/1 system-ui,sans-serif;padding:8px;cursor:pointer`;
+
+const replyCloseBtn=document.createElement('button');
+replyCloseBtn.type='button';replyCloseBtn.setAttribute('aria-label','Close reply');replyCloseBtn.textContent='\u2715';
+replyCloseBtn.style.cssText=`position:absolute;top:12px;right:14px;background:transparent;border:0;color:${th.letterInkColor};font-size:18px;padding:8px 10px;cursor:pointer`;
+
+const replyHeading=document.createElement('p');
+replyHeading.textContent=`Dear ${cfg.sender_name||DEFAULT_GREETING.sender_name},`;
+replyHeading.style.marginBottom='8px';
+
+const replyMsg=document.createElement('textarea');
+replyMsg.placeholder='Write your reply…';replyMsg.maxLength=1000;
+replyMsg.style.cssText=`width:100%;min-height:92px;padding:9px 10px;border-radius:8px;border:1px solid ${th.letterInkColor}44;background:rgba(255,255,255,.35);color:${th.letterInkColor};font:italic 16px/1.5 Georgia,serif;resize:vertical`;
+
+const replyName=document.createElement('input');
+replyName.type='text';replyName.placeholder='Your First & Last Name';replyName.maxLength=60;
+replyName.style.cssText=`width:100%;min-height:42px;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid ${th.letterInkColor}44;background:rgba(255,255,255,.35);color:${th.letterInkColor};font:italic 16px/1.3 Georgia,serif`;
+
+const replySealWrap=document.createElement('div');replySealWrap.style.cssText='height:76px;margin-top:6px;display:flex;align-items:center;justify-content:center';
+const replySealCanvas=document.createElement('canvas');replySealCanvas.width=replySealCanvas.height=384;
+replySealCanvas.style.cssText='width:76px;height:76px;display:block;filter:drop-shadow(0 3px 3px rgba(50,10,0,.45))';
+replySealWrap.appendChild(replySealCanvas);
+
+const replyLimitInfo=document.createElement('p');
+replyLimitInfo.style.cssText=`text-align:center;font:500 11px/1.4 system-ui,sans-serif;color:${th.letterInkColor};opacity:.8;margin-top:4px`;
+
+const replySendBtn=document.createElement('button');
+replySendBtn.type='button';replySendBtn.textContent='Send Reply';
+replySendBtn.style.cssText=`display:block;width:100%;min-height:42px;margin-top:8px;border-radius:999px;border:0;background:${th.sealColor};color:#fff;font:600 14px/1 system-ui,sans-serif;cursor:pointer`;
+
+const replyPaperCanvas=document.createElement('canvas');replyPaperCanvas.setAttribute('aria-hidden','true');
+replyPaperCanvas.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.65))';
+
+replyCard.append(replyBackBtn,replyCloseBtn,replyHeading,replyMsg,replyName,replySealWrap,replyLimitInfo,replySendBtn,replyPaperCanvas);
+shade.appendChild(replyCard);
+
+const getDeviceId=()=>{
+  let id=localStorage.getItem('rose_device_id');
+  if(!id){id=crypto.randomUUID();localStorage.setItem('rose_device_id',id)}
+  return id;
+};
+const getLastInitial=name=>{
+  const parts=String(name||'').trim().split(/\s+/).filter(Boolean);
+  const last=parts.length?parts[parts.length-1]:'';
+  return (last[0]||'R').toUpperCase();
+};
+const THREE_HOURS=3*60*60*1000;
+const getRecentTimes=()=>{
+  try{
+    const now=Date.now();
+    const list=JSON.parse(localStorage.getItem('rose_reply_times')||'[]').filter(t=>now-t<THREE_HOURS);
+    localStorage.setItem('rose_reply_times',JSON.stringify(list));
+    return list;
+  }catch{return []}
+};
+function updateReplyLimitUI(){
+  const times=getRecentTimes();
+  const left=Math.max(0,3-times.length);
+  if(left>0){
+    replyLimitInfo.textContent=`${left} of 3 replies left (every 3 hours)`;
+    replySendBtn.disabled=false;replySendBtn.style.opacity='1';
+  }else{
+    const waitMs=THREE_HOURS-(Date.now()-times[0]);
+    const mins=Math.max(1,Math.ceil(waitMs/60000));
+    const hrs=Math.floor(mins/60),rem=mins%60;
+    replyLimitInfo.textContent=`Limit reached (3/3). Next reply in ${hrs?hrs+'h ':''}${rem}m`;
+    replySendBtn.disabled=true;replySendBtn.style.opacity='.5';
+  }
+}
+replyName.addEventListener('input',()=>drawWaxSeal(replySealCanvas,getLastInitial(replyName.value)));
+
+const showReplyPage=on=>{
+  card.style.display=on?'none':'block';
+  replyCard.style.display=on?'block':'none';
+  if(on){
+    paintPaperTo(replyCard,replyPaperCanvas);
+    drawWaxSeal(replySealCanvas,getLastInitial(replyName.value));
+    updateReplyLimitUI();
+    replyMsg.focus();
+  }else{
+    paintPaperTo(card,paperCanvas);
+  }
+};
+replyTrigger.onclick=e=>{e.stopPropagation();showReplyPage(true)};
+replyBackBtn.onclick=e=>{e.stopPropagation();showReplyPage(false)};
+
+replySendBtn.onclick=async e=>{
+  e.stopPropagation();
+  const msg=replyMsg.value.trim(),name=replyName.value.trim();
+  if(!msg){replyLimitInfo.textContent='Please write a reply message';return}
+  if(!name){replyLimitInfo.textContent='Please enter your first & last name';return}
+  if(getRecentTimes().length>=3){updateReplyLimitUI();return}
+  replySendBtn.disabled=true;replySendBtn.textContent='Sending…';
+  const {error}=await supabase.from('greeting_replies').insert({
+    greeting_id:cfg.id,
+    device_id:getDeviceId(),
+    sender_name:name,
+    seal_initial:getLastInitial(name),
+    message:msg,
+  });
+  replySendBtn.textContent='Send Reply';
+  if(error){
+    replyLimitInfo.textContent=error.message;
+    replySendBtn.disabled=false;
+    return;
+  }
+  const times=getRecentTimes();times.push(Date.now());
+  localStorage.setItem('rose_reply_times',JSON.stringify(times));
+  replyMsg.value='';
+  updateReplyLimitUI();
+  replyLimitInfo.textContent='Reply sent! ♡';
+};
 
 const openLetter=on=>{
   shade.style.opacity=on?1:0;shade.style.visibility=on?'visible':'hidden';
   if(on){
-    paintPaper();closeBtn.focus();
+    showReplyPage(false);closeBtn.focus();
     if(!still){
       [pSal,pBody,pSign,sealWrap].forEach((el,k)=>el.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:700,delay:300+k*650,fill:'backwards'}));
       swirl.animate([{strokeDasharray:'1',strokeDashoffset:1},{strokeDasharray:'1',strokeDashoffset:0}],{duration:1100,delay:2300,fill:'backwards'});
@@ -797,7 +925,7 @@ const openLetter=on=>{
   }
 };
 env.onclick=()=>{setUnread(false);openLetter(true)};
-shade.onclick=e=>{if(e.target===shade||e.target.closest('button'))openLetter(false)};
+shade.onclick=e=>{if(e.target===shade||e.target===closeBtn||e.target===replyCloseBtn)openLetter(false)};
 addEventListener('resize',paintPaper);
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){

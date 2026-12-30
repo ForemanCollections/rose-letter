@@ -144,6 +144,18 @@ async function loadGreetings(userId) {
     return;
   }
 
+  const ids = data.map((g) => g.id);
+  const { data: repliesData } = await supabase
+    .from('greeting_replies')
+    .select('id, greeting_id, sender_name, seal_initial, message, created_at')
+    .in('greeting_id', ids)
+    .order('created_at', { ascending: false });
+
+  const repliesByGreeting = {};
+  (repliesData || []).forEach((r) => {
+    (repliesByGreeting[r.greeting_id] ||= []).push(r);
+  });
+
   const grid = document.createElement('div');
   grid.className = 'grid';
 
@@ -192,6 +204,12 @@ async function loadGreetings(userId) {
       toast(g.is_published ? 'Share link copied!' : 'Copied (publish it first so others can view)');
     };
 
+    const gReplies = repliesByGreeting[g.id] || [];
+    const repliesBtn = document.createElement('button');
+    repliesBtn.className = 'btn ghost';
+    repliesBtn.textContent = `Replies (${gReplies.length})`;
+    repliesBtn.onclick = () => openRepliesModal(g, gReplies, userId);
+
     const delBtn = document.createElement('button');
     delBtn.className = 'btn danger';
     delBtn.textContent = 'Delete';
@@ -221,13 +239,78 @@ async function loadGreetings(userId) {
       }
     };
 
-    actions.append(editLink, viewLink, copyBtn, delBtn);
+    actions.append(editLink, viewLink, copyBtn, repliesBtn, delBtn);
     card.append(title, meta, info, actions);
     grid.appendChild(card);
   });
 
   list.innerHTML = '';
   list.appendChild(grid);
+}
+
+function openRepliesModal(greeting, replies, userId) {
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;inset:0;z-index:30;background:rgba(3,3,4,.84);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px';
+  const box = document.createElement('div');
+  box.style.cssText = 'width:100%;max-width:460px;max-height:82dvh;overflow-y:auto;background:#0b0d0e;border:1px solid #26302d;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px';
+
+  const head = document.createElement('div');
+  head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px';
+  const h = document.createElement('h3');
+  h.style.cssText = 'font-size:16px;color:#ffe3ef';
+  h.textContent = `Replies to "${greeting.title}"`;
+  const close = document.createElement('button');
+  close.className = 'btn ghost';
+  close.textContent = 'Close';
+  close.onclick = () => modal.remove();
+  head.append(h, close);
+  box.appendChild(head);
+
+  if (!replies.length) {
+    const empty = document.createElement('p');
+    empty.style.cssText = 'font-size:13px;color:#8c9995;padding:18px 0;text-align:center';
+    empty.textContent = 'No replies yet.';
+    box.appendChild(empty);
+  } else {
+    replies.forEach((r) => {
+      const item = document.createElement('div');
+      item.style.cssText = 'background:#050708;border:1px solid #1d2523;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px';
+      const top = document.createElement('div');
+      top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px';
+      const who = document.createElement('strong');
+      who.style.cssText = 'color:#ff9ec4;font-size:14px';
+      who.textContent = `${r.sender_name} · Seal "${r.seal_initial}"`;
+      const when = document.createElement('span');
+      when.style.cssText = 'font-size:11px;color:#7e8b87';
+      when.textContent = new Date(r.created_at).toLocaleString();
+      top.append(who, when);
+
+      const body = document.createElement('p');
+      body.style.cssText = 'font-size:14px;color:#e6ecea;white-space:pre-wrap';
+      body.textContent = r.message;
+
+      const rm = document.createElement('button');
+      rm.className = 'btn danger';
+      rm.style.cssText = 'align-self:flex-end;min-height:34px;padding:4px 12px;font-size:12px';
+      rm.textContent = 'Delete';
+      rm.onclick = async () => {
+        const { error } = await supabase.from('greeting_replies').delete().eq('id', r.id);
+        if (error) toast(error.message);
+        else {
+          toast('Reply deleted');
+          modal.remove();
+          loadGreetings(userId);
+        }
+      };
+
+      item.append(top, body, rm);
+      box.appendChild(item);
+    });
+  }
+
+  modal.appendChild(box);
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  document.body.appendChild(modal);
 }
 
 $('createBtn').onclick = async () => {
