@@ -105,6 +105,8 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:12px;paddi
 
 <script type="module">
 import { supabase, generateSlug, DEFAULT_GREETING, TEMPLATES, getTemplate, MEDIA_BUCKET } from './supabase-client.js';
+import { clearStaleCache } from './config.js';
+clearStaleCache();
 
 const $ = (id) => document.getElementById(id);
 const toast = (msg) => {
@@ -154,7 +156,10 @@ async function render(session) {
   const out = document.createElement('button');
   out.className = 'btn ghost';
   out.textContent = 'Sign out';
-  out.onclick = () => supabase.auth.signOut();
+  out.onclick = () => {
+    localStorage.removeItem('greeting_preview');
+    supabase.auth.signOut();
+  };
   pill.append(email, out);
   nav.appendChild(pill);
 

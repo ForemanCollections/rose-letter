@@ -5,5 +5,16 @@
       "source": "/g/:slug",
       "destination": "/view.html?g=:slug"
     }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)\\.(html|js)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    }
   ]
 }
