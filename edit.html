@@ -122,8 +122,10 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
           <input id="senderName" type="text" maxlength="40">
         </div>
       </div>
-      <label class="lbl" for="sealInitial">Wax Seal Initial (1–2 letters)</label>
-      <input id="sealInitial" type="text" maxlength="2" style="max-width:110px">
+      <div id="sealField">
+        <label class="lbl" for="sealInitial">Wax Seal Initial (1–2 letters)</label>
+        <input id="sealInitial" type="text" maxlength="2" style="max-width:110px">
+      </div>
       <label class="lbl" for="letterBody">Letter Message</label>
       <textarea id="letterBody" maxlength="800"></textarea>
     </div>
@@ -165,7 +167,7 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
 <div id="toast" class="toast"></div>
 
 <script type="module">
-import { supabase, compressImage, getMediaUrl, MEDIA_BUCKET, DEFAULT_THEME, THEME_PRESETS, SYMBOL_CHOICES } from './supabase-client.js';
+import { supabase, compressImage, getMediaUrl, MEDIA_BUCKET, DEFAULT_THEME, THEME_PRESETS, SYMBOL_CHOICES, getTemplate } from './supabase-client.js';
 
 const $ = (id) => document.getElementById(id);
 const toast = (msg) => {
@@ -184,6 +186,7 @@ const { data: { session } } = await supabase.auth.getSession();
 if (!session) location.href = './index.html';
 
 let record = null;
+let activeTemplate = getTemplate('rose-heart');
 let photos = [];
 let audioPath = null;
 let activeTheme = { ...DEFAULT_THEME };
@@ -360,6 +363,8 @@ async function load() {
     return;
   }
   record = data;
+  activeTemplate = getTemplate(data.template_id);
+  $('sealField').style.display = activeTemplate.features?.hasLetter === false ? 'none' : 'block';
   photos = Array.isArray(data.photos) ? [...data.photos] : [];
   audioPath = data.audio_path || null;
   activeTheme = { ...DEFAULT_THEME, ...(data.theme || {}) };
@@ -376,7 +381,7 @@ async function load() {
   renderThemeCards();
   renderSymbolPicker();
   updatePublishUI();
-  $('shareUrl').value = new URL(`./view.html?g=${encodeURIComponent(record.slug)}`, location.href).href;
+  $('shareUrl').value = new URL(`${activeTemplate.viewer}?g=${encodeURIComponent(record.slug)}`, location.href).href;
   updateAudioStatus();
   renderPhotos();
   refreshPreview();
@@ -573,7 +578,7 @@ function refreshPreview() {
     ...collectPayload(),
     previewPlaceholders: $('previewPlaceholders').checked,
   }));
-  $('previewFrame').src = `./view.html?preview=1&t=${Date.now()}`;
+  $('previewFrame').src = `${activeTemplate.viewer}?preview=1&t=${Date.now()}`;
 }
 
 let isSaving = false;

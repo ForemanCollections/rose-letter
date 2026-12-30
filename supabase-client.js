@@ -10,6 +10,7 @@ import {
   DEFAULT_THEME,
   THEME_PRESETS,
   TEMPLATES,
+  getTemplate,
   DEFAULT_GREETING,
 } from './config.js';
 
@@ -24,6 +25,7 @@ export {
   DEFAULT_THEME,
   THEME_PRESETS,
   TEMPLATES,
+  getTemplate,
   DEFAULT_GREETING,
 };
 

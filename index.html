@@ -71,7 +71,7 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:12px;paddi
 <div id="toast" class="toast"></div>
 
 <script type="module">
-import { supabase, generateSlug, DEFAULT_GREETING, TEMPLATES, MEDIA_BUCKET } from './supabase-client.js';
+import { supabase, generateSlug, DEFAULT_GREETING, TEMPLATES, getTemplate, MEDIA_BUCKET } from './supabase-client.js';
 
 const $ = (id) => document.getElementById(id);
 const toast = (msg) => {
@@ -191,6 +191,7 @@ async function loadGreetings(userId) {
     const actions = document.createElement('div');
     actions.className = 'card-actions';
 
+    const tpl = getTemplate(g.template_id);
     const editLink = document.createElement('a');
     editLink.className = 'btn primary';
     editLink.href = `./edit.html?id=${encodeURIComponent(g.id)}`;
@@ -198,7 +199,7 @@ async function loadGreetings(userId) {
 
     const viewLink = document.createElement('a');
     viewLink.className = 'btn';
-    viewLink.href = `./view.html?g=${encodeURIComponent(g.slug)}`;
+    viewLink.href = `${tpl.viewer}?g=${encodeURIComponent(g.slug)}`;
     viewLink.target = '_blank';
     viewLink.textContent = 'Open';
 
@@ -206,7 +207,7 @@ async function loadGreetings(userId) {
     copyBtn.className = 'btn ghost';
     copyBtn.textContent = 'Copy Link';
     copyBtn.onclick = async () => {
-      const shareUrl = new URL(`./view.html?g=${encodeURIComponent(g.slug)}`, location.href).href;
+      const shareUrl = new URL(`${tpl.viewer}?g=${encodeURIComponent(g.slug)}`, location.href).href;
       await navigator.clipboard.writeText(shareUrl);
       toast(g.is_published ? 'Share link copied!' : 'Copied (publish it first so others can view)');
     };

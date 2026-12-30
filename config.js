@@ -99,8 +99,29 @@ export const TEMPLATES = [
     badge: '3D Interactive',
     description: 'Blooming 3D rose, beating heart, floating photo cards & wax-sealed letter.',
     viewer: './view.html',
+    features: { hasLetter: true, hasPhotos: true },
+  },
+  {
+    id: 'bond-constellation',
+    title: 'Bond — Digital Infinity',
+    badge: '3D WebGL',
+    description: 'Twin 3D orbiting stars woven by a glowing infinity ribbon & glass keepsake card.',
+    viewer: './bond.html',
+    features: { hasLetter: false, hasPhotos: true },
+  },
+  {
+    id: 'firework-lanterns',
+    title: 'Celebration — 3D Lanterns',
+    badge: '3D Fireworks',
+    description: 'Drifting 3D sky lanterns & tap-to-launch WebGL particle fireworks + wish card.',
+    viewer: './lanterns.html',
+    features: { hasLetter: false, hasPhotos: true },
   },
 ];
+
+export function getTemplate(id) {
+  return TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];
+}
 
 export const DEFAULT_GREETING = {
   title: 'Happy New Year 2027',
