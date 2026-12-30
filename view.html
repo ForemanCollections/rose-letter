@@ -729,6 +729,10 @@ sealBox.appendChild(sealCanvas);sealWrap.appendChild(sealBox);
 card.append(closeBtn,dateEl,pSal,pBody,pSign,sealWrap);
 shade.appendChild(card);document.body.appendChild(shade);
 
+const paperCanvas=document.createElement('canvas');paperCanvas.setAttribute('aria-hidden','true');
+paperCanvas.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.65))';
+card.appendChild(paperCanvas);
+
 /* painted torn paper background helper */
 const noise=(x,k)=>{const i=Math.floor(x),f=x-i,u=f*f*(3-2*f);return mix(rnd(i+k),rnd(i+1+k),u)};
 const paintPaperTo=(targetCard,targetCanvas)=>{
