@@ -583,7 +583,7 @@ const cards=PLACE.map(([pos,cardTilt],k)=>{
 
 let readyAt=0;
 if(photoList.length>0){
-  const activeSlots=photoList.length===1?[1]:photoList.length===2?[0,1]:[0,1,2];
+  const activeSlots=photoList.length===1?[1]:photoList.length===2?[0,2]:[0,1,2];
   setInterval(()=>{
     if(!ready)readyAt=0;else if(!readyAt)readyAt=Date.now();
     cards.forEach((c,k)=>{
