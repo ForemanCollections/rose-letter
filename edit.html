@@ -188,6 +188,14 @@ let photos = [];
 let audioPath = null;
 let activeTheme = { ...DEFAULT_THEME };
 let activeSymbol = DEFAULT_THEME.blessingSubSymbol;
+let isDirty = false;
+
+window.addEventListener('beforeunload', (e) => {
+  if (isDirty) { e.preventDefault(); e.returnValue = ''; }
+});
+document.querySelector('a[href="./index.html"]').addEventListener('click', (e) => {
+  if (isDirty && !confirm('You have unsaved changes. Leave without saving?')) e.preventDefault();
+});
 
 /* Mobile draggable bottom sheet (down / half / full) */
 const layoutEl = $('layout');
@@ -269,6 +277,7 @@ requestAnimationFrame(() => applySnap('half'));
 /* Auto-sync live preview as user edits */
 let previewTimer = 0;
 function schedulePreview() {
+  isDirty = true;
   clearTimeout(previewTimer);
   previewTimer = setTimeout(refreshPreview, 550);
 }
@@ -303,6 +312,7 @@ function renderSymbolPicker() {
     b.className = 'sym-btn' + (activeSymbol === sym ? ' active' : '');
     b.textContent = sym;
     b.onclick = () => {
+      isDirty = true;
       activeSymbol = sym;
       renderSymbolPicker();
       refreshPreview();
@@ -327,6 +337,7 @@ function renderThemeCards() {
     label.textContent = preset.name;
     card.append(dot, label);
     card.onclick = () => {
+      isDirty = true;
       activeTheme = { ...DEFAULT_THEME, ...preset };
       renderThemeCards();
       refreshPreview();
@@ -603,6 +614,7 @@ async function save(extra = {}) {
       return false;
     }
     record = data;
+    isDirty = false;
     updatePublishUI();
     toast('Saved!');
     return true;

@@ -158,7 +158,7 @@ async function loadGreetings(userId) {
   renderTemplates(count >= 2);
 
   if (!count) {
-    list.innerHTML = '<div class="empty">No greetings yet. Click <strong>+ New Greeting</strong> to create your first one.</div>';
+    list.innerHTML = '<div class="empty">No greetings yet. Tap <strong>Use This Greeting</strong> above to create your first one.</div>';
     return;
   }
 
@@ -214,12 +214,12 @@ async function loadGreetings(userId) {
     const repliesBtn = document.createElement('button');
     repliesBtn.className = 'btn ghost';
     repliesBtn.textContent = 'Notifications (…)';
-    repliesBtn.onclick = () => openRepliesModal(g, [], 'Notifications', userId);
+    repliesBtn.disabled = true;
 
     const galleryBtn = document.createElement('button');
     galleryBtn.className = 'btn ghost';
     galleryBtn.textContent = 'Saved Gallery (…)';
-    galleryBtn.onclick = () => openRepliesModal(g, [], 'Saved Gallery', userId);
+    galleryBtn.disabled = true;
 
     replyButtons[g.id] = { repliesBtn, galleryBtn };
 
@@ -304,11 +304,13 @@ async function loadGreetings(userId) {
     if (!btns) return;
     const gNotifs = notifsByGreeting[g.id] || [];
     const unreadCount = gNotifs.filter((r) => !r.read_at).length;
+    btns.repliesBtn.disabled = false;
     btns.repliesBtn.className = unreadCount ? 'btn' : 'btn ghost';
     btns.repliesBtn.textContent = unreadCount ? `🔔 ${unreadCount} New Reply` : `Notifications (${gNotifs.length})`;
     btns.repliesBtn.onclick = () => openRepliesModal(g, gNotifs, 'Notifications', userId);
 
     const gSaved = galleryByGreeting[g.id] || [];
+    btns.galleryBtn.disabled = false;
     btns.galleryBtn.textContent = `Saved Gallery (${gSaved.length})`;
     btns.galleryBtn.onclick = () => openRepliesModal(g, gSaved, 'Saved Gallery', userId);
   });

@@ -812,7 +812,7 @@ card.appendChild(replyTrigger);
 
 const replyCard=document.createElement('div');
 replyCard.setAttribute('role','dialog');replyCard.setAttribute('aria-label','Reply Letter');
-replyCard.style.cssText=`display:none;position:relative;isolation:isolate;width:100%;max-width:340px;padding:44px 28px 28px;color:${th.letterInkColor};font-family:${th.letterFont};font-style:italic;font-size:17px;line-height:1.55`;
+replyCard.style.cssText=`display:none;position:relative;isolation:isolate;width:100%;max-width:340px;max-height:90dvh;overflow-y:auto;padding:44px 28px 28px;color:${th.letterInkColor};font-family:${th.letterFont};font-style:italic;font-size:17px;line-height:1.55`;
 
 const replyBackBtn=document.createElement('button');
 replyBackBtn.type='button';replyBackBtn.textContent='← Letter';
