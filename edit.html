@@ -15,7 +15,7 @@ body{min-height:100vh;min-height:100dvh;background:#030304;color:#e6ecea;font-fa
 .btn.ghost{background:transparent;border-color:#26302d;color:#aab5b2}
 .btn.green{border-color:#1e4d3a;background:rgba(78,230,168,.12);color:#4ee6a8}
 .btn.sm{min-height:36px;padding:6px 10px;font-size:12px}
-.panel{background:#0b0d0e;border:1px solid #1d2523;border-radius:18px;padding:18px;margin-bottom:14px}
+.panel{background:linear-gradient(165deg,rgba(16,18,20,.92),rgba(9,10,12,.96));border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:18px;margin-bottom:14px}
 .panel h2{font-size:16px;color:#ffe3ef;margin-bottom:4px}
 .sub{font-size:12px;color:#8c9995;margin-bottom:12px}
 label.lbl{display:block;font-size:12px;color:#9aa8a4;margin:12px 0 4px}
@@ -32,9 +32,11 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
 .photo-btns{display:flex;gap:6px}
 .photo-btns button{flex:1}
 .theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-.theme-card{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 12px;border-radius:12px;border:1px solid #222c29;background:#050708;color:#e6ecea;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer;text-align:left}
-.theme-card.active{border-color:#ff5c99;background:rgba(255,45,125,.12)}
-.swatch{width:24px;height:24px;border-radius:50%;flex-shrink:0;border:1px solid rgba(255,255,255,.25)}
+.theme-card{display:flex;align-items:center;gap:10px;min-height:54px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:#050708;color:#e6ecea;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.theme-card.active{border-color:#ff5c99;background:rgba(255,45,125,.14);box-shadow:0 0 16px rgba(255,45,125,.18)}
+.swatches{display:flex;align-items:center;flex-shrink:0}
+.swatch{width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);margin-left:-6px}
+.swatch:first-child{margin-left:0}
 .sym-bar{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
 .sym-btn{min-width:42px;min-height:40px;border-radius:10px;border:1px solid #222c29;background:#050708;color:#ffe3ef;font-size:17px;cursor:pointer;padding:0 10px}
 .sym-btn.active{border-color:#ff5c99;background:rgba(255,45,125,.18);color:#ff9ec4}
@@ -139,8 +141,9 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
       <label class="lbl">Accent Symbol</label>
       <div id="symbolPicker" class="sym-bar"></div>
 
-      <label class="lbl" for="audioInput">Upload your own song (MP3 / M4A / OGG, max 6 MB)</label>
-      <input id="audioInput" type="file" accept="audio/*" style="min-height:44px;color:#9aa8a4">
+      <label class="lbl">Background Song (max 6 MB)</label>
+      <label class="upload-btn" for="audioInput">♫ Choose Song (MP3 / M4A)</label>
+      <input id="audioInput" type="file" accept="audio/*" style="display:none">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px">
         <p id="audioStatus" style="font-size:12px;color:#8c9995"></p>
         <button id="resetAudioBtn" class="btn sm ghost" type="button" style="display:none">Use Default Song</button>
@@ -333,12 +336,17 @@ function renderThemeCards() {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'theme-card' + (isMatch ? ' active' : '');
-    const dot = document.createElement('span');
-    dot.className = 'swatch';
-    dot.style.background = `linear-gradient(135deg, ${preset.roseLitColor}, ${preset.roseDeepColor})`;
+    const dots = document.createElement('span');
+    dots.className = 'swatches';
+    [preset.bgColor, preset.roseLitColor, preset.roseHiColor].forEach((col) => {
+      const d = document.createElement('span');
+      d.className = 'swatch';
+      d.style.background = col;
+      dots.appendChild(d);
+    });
     const label = document.createElement('span');
     label.textContent = preset.name;
-    card.append(dot, label);
+    card.append(dots, label);
     card.onclick = () => {
       isDirty = true;
       activeTheme = { ...DEFAULT_THEME, ...preset };
