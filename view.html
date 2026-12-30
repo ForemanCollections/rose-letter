@@ -361,21 +361,30 @@ function fit(){
 }
 function frame(now){
   const t=still?30:(now-start)/1000;
-  const grow=ease(t/2.2),bloom=clamp((t-1.6)/6.5);
+  const grow=ease(t/2.2),bloom=clamp((t-1.6)/6.5),budScale=still?1:ease((t-.85)/1.15);
   if(drag===null){yaw+=vel+(still?0:.0028);vel*=.94}
   if(gl){
     nv=ni=0;
     if(heartMode){if(drag===null)yaw=.38*Math.sin(t*.45);growHeart(t)}else{
     growStem(grow);growLeaves(ease((t-.7)/2.4));
-    if(t>1){growSepals(ease(bloom*2));growPetals(bloom,t);fallingPetals(t,bloom)}
+    if(budScale>.01){
+      const headStart=nv,stemTop=mix(-2.3,0,grow);
+      growSepals(ease(bloom*2));growPetals(bloom,t);fallingPetals(t,bloom);
+      if(budScale<1||stemTop<0){
+        for(let i=headStart;i<nv;i++){
+          const o=i*STRIDE;
+          V[o]*=budScale;V[o+1]=V[o+1]*budScale+stemTop;V[o+2]*=budScale;
+        }
+      }
+    }
     }
     gl.viewport(0,0,cv.width,cv.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.bufferSubData(gl.ARRAY_BUFFER,0,V.subarray(0,nv*STRIDE));
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I.subarray(0,ni),gl.DYNAMIC_DRAW);
-    const s=Math.min(W/2.75,H/3.55);
+    const s=Math.min(W/2.85,H/3.95);
     gl.uniform1f(loc.yaw,yaw);gl.uniform1f(loc.tilt,tilt);
     gl.uniform1f(loc.sway,still||heartMode?0:.055*Math.sin(t*.9)+.02*Math.sin(t*2.3));
-    gl.uniform4f(loc.view,2*s/W,2*s/H,0,1-2*.56);
+    gl.uniform4f(loc.view,2*s/W,2*s/H,0,1-2*.42);
     gl.drawElements(gl.TRIANGLES,ni,gl.UNSIGNED_SHORT,0);
   }
   if(!still)requestAnimationFrame(frame);
