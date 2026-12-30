@@ -12,12 +12,8 @@ main{position:relative;height:100vh;height:100dvh;max-width:540px;margin:auto;ov
 #stage{position:absolute;inset:0;touch-action:none}
 canvas.gl{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 10px var(--glow))}
 #stage::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 70% 42% at 50% 38%,var(--glow),transparent)}
-.top-bar{position:absolute;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
-.top-bar>*{pointer-events:auto}
 .pill{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 13px;border-radius:999px;background:rgba(12,10,14,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);color:var(--accent);font:600 12px/1 system-ui,sans-serif;cursor:pointer}
-.status-pill{color:#7ef0be;font-weight:500;cursor:default;font-size:11px;border-color:rgba(126,240,190,.25)}
-.top-actions{display:flex;gap:8px}
-#love{position:absolute;left:16px;right:16px;top:calc(62px + env(safe-area-inset-top));z-index:1;text-align:center;pointer-events:none;font-family:var(--love-font);font-weight:700;font-size:var(--love-size);line-height:1.45;color:var(--love-color);text-shadow:0 0 6px var(--accent),0 0 18px var(--glow),0 0 32px var(--glow);animation:beat 2.4s ease-in-out infinite}
+#love{position:absolute;left:16px;right:16px;top:calc(22px + env(safe-area-inset-top));z-index:1;text-align:center;pointer-events:none;font-family:var(--love-font);font-weight:700;font-size:var(--love-size);line-height:1.45;color:var(--love-color);text-shadow:0 0 6px var(--accent),0 0 18px var(--glow),0 0 32px var(--glow);animation:beat 2.4s ease-in-out infinite}
 #love:not(:empty)::after{content:var(--sub-symbol);display:block;margin-top:2px;font-size:13px;font-weight:400;letter-spacing:.25em;color:var(--accent)}
 @keyframes twinkle{0%,100%{opacity:.1}50%{opacity:.85}}
 @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
@@ -29,13 +25,6 @@ canvas.gl{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 
   <div id="stage">
     <canvas id="c" class="gl" aria-label="A blooming 3D rose. Tap for another message." tabindex="0"></canvas>
     <div id="love" aria-live="polite"></div>
-    <div class="top-bar">
-      <span id="state" class="pill status-pill">● growing</span>
-      <div class="top-actions">
-        <button id="music" class="pill" aria-pressed="false">♫ Music</button>
-        <button id="replay" class="pill">↻ Replay</button>
-      </div>
-    </div>
   </div>
 </main>
 <script type="module">
@@ -389,8 +378,6 @@ function frame(now){
     gl.uniform4f(loc.view,2*s/W,2*s/H,0,1-2*.56);
     gl.drawElements(gl.TRIANGLES,ni,gl.UNSIGNED_SHORT,0);
   }
-  const label=t<1.6?'● growing':bloom<1?'● blooming':'● in bloom';
-  if(label!==shown)$('state').textContent=shown=label;
   if(!still)requestAnimationFrame(frame);
 }
 const redraw=()=>{if(still)frame(start)};
@@ -478,7 +465,7 @@ function ensureAudio(){
 }
 
 async function toggleMusic(forceOn){
-  if(!ensureAudio()){$('music').textContent='No sound';return}
+  if(!ensureAudio())return;
   const nextState=typeof forceOn==='boolean'?forceOn:!playing;
   if(nextState===playing)return;
   playing=nextState;
@@ -509,10 +496,7 @@ async function toggleMusic(forceOn){
     musicGain.gain.setValueAtTime(musicGain.gain.value,now);
     musicGain.gain.linearRampToValueAtTime(0,now+.5);
   }
-  $('music').textContent=playing?'♫ Pause':'♫ Music';
-  $('music').setAttribute('aria-pressed',playing);
 }
-$('music').onclick=()=>toggleMusic();
 
 /* ---------- opening cover ---------- */
 const cover=document.createElement('button');
@@ -522,7 +506,7 @@ coverSpan.style.cssText='position:relative;animation:twinkle 2.6s ease-in-out in
 coverSpan.textContent=th.coverPrompt||'Tap to continue';
 cover.appendChild(coverSpan);
 cover.prepend(sky.cloneNode(true));
-cover.onclick=()=>{toggleMusic(true);cover.remove();$('replay').click();cv.focus()};
+cover.onclick=()=>{toggleMusic(true);cover.remove();start=performance.now();begin();redraw();envPopped=false;setUnread(true);cv.focus()};
 document.body.appendChild(cover);
 
 /* ---------- stage interaction ---------- */
@@ -535,7 +519,6 @@ stage.addEventListener('pointermove',e=>{
 stage.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<8)nextMsg();down=null;drag=null});
 stage.addEventListener('pointercancel',()=>{down=null;drag=null});
 cv.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();nextMsg()}});
-$('replay').onclick=()=>{start=performance.now();begin();redraw()};
 cv.addEventListener('webglcontextlost',e=>e.preventDefault());
 cv.addEventListener('webglcontextrestored',setup);
 if(gl)setup();else stage.insertAdjacentHTML('beforeend','<p style="padding:40px;text-align:center">This browser cannot draw 3D graphics (WebGL).</p>');
@@ -807,7 +790,6 @@ const openLetter=on=>{
 };
 env.onclick=()=>{setUnread(false);openLetter(true)};
 shade.onclick=e=>{if(e.target===shade||e.target.closest('button'))openLetter(false)};
-$('replay').addEventListener('click',()=>{envPopped=false;setUnread(true)});
 addEventListener('resize',paintPaper);
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){

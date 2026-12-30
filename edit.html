@@ -7,16 +7,18 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{min-height:100vh;min-height:100dvh;background:#030304;color:#e6ecea;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent}
-.topbar{position:sticky;top:0;z-index:15;background:rgba(3,3,4,.94);backdrop-filter:blur(10px);border-bottom:1px solid #1b2220;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topbar{position:sticky;top:0;z-index:15;background:rgba(3,3,4,.94);backdrop-filter:blur(10px);border-bottom:1px solid #1b2220;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .layout{max-width:1100px;margin:0 auto;padding:14px 14px calc(36px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 380px;gap:24px;align-items:start}
-.mobile-tabs{display:none;gap:8px;padding:10px 14px 0;max-width:1100px;margin:0 auto}
-.mobile-tabs button{flex:1;min-height:44px;border-radius:12px;border:1px solid #222c29;background:#0b0d0e;color:#9aa8a4;font:600 14px/1 system-ui,sans-serif;cursor:pointer}
-.mobile-tabs button.active{border-color:#ff5c99;color:#ffe3ef;background:rgba(255,45,125,.16)}
+.sheet-bar{display:none}
 @media (max-width:900px){
-  .layout{grid-template-columns:1fr;padding-top:12px}
-  .mobile-tabs{display:flex}
-  .layout[data-tab="edit"] .preview-col{display:none}
-  .layout[data-tab="preview"] .form-col{display:none}
+  body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  .layout{flex:1;min-height:0;width:100%;max-width:100%;padding:0;display:flex;flex-direction:column;gap:0;overflow:hidden}
+  .preview-col{order:-1;position:relative;top:0;height:44dvh;flex-shrink:0;padding:8px 12px;transition:height .25s ease,padding .25s ease;overflow:hidden;display:flex;justify-content:center;align-items:center;background:#030304}
+  .layout[data-sheet="full"] .preview-col{height:0;padding-top:0;padding-bottom:0}
+  .phone{height:100%;width:auto;max-width:100%;max-height:100%;aspect-ratio:9/16;border-radius:18px}
+  .form-col{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#07080a;border-top:1px solid #222c29;border-radius:18px 18px 0 0;padding:0 12px calc(28px + env(safe-area-inset-bottom))}
+  .sheet-bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:10px 4px 8px;background:rgba(7,8,10,.96);backdrop-filter:blur(8px);border-bottom:1px solid #161c1a;margin-bottom:12px}
+  .sheet-pill{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid #2a3532;background:#0b0d0e;color:#ff9ec4;font:600 12px/1 system-ui,sans-serif;cursor:pointer}
 }
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 15px;border-radius:999px;border:1px solid #5a2a40;background:rgba(255,45,125,.12);color:#ff9ec4;font:600 13px/1 system-ui,sans-serif;cursor:pointer;text-decoration:none}
 .btn.primary{background:linear-gradient(135deg,#e6226b,#b0124a);border-color:#ff6ba4;color:#fff}
@@ -67,13 +69,12 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
   </div>
 </div>
 
-<div class="mobile-tabs">
-  <button id="tabEdit" class="active" type="button">Edit</button>
-  <button id="tabPreview" type="button">Preview</button>
-</div>
-
-<div id="layout" class="layout" data-tab="edit">
+<div id="layout" class="layout" data-sheet="half">
   <div class="form-col">
+    <div class="sheet-bar">
+      <span style="font-size:12px;color:#8c9995;font-weight:600">Customize</span>
+      <button id="sheetToggle" class="sheet-pill" type="button">⇕ Full Screen</button>
+    </div>
 
     <div class="panel">
       <h2>1. Photos</h2>
@@ -176,18 +177,23 @@ let audioPath = null;
 let activeTheme = { ...DEFAULT_THEME };
 let activeSymbol = DEFAULT_THEME.blessingSubSymbol;
 
-/* Mobile Edit / Preview tabs */
-$('tabEdit').onclick = () => {
-  $('layout').dataset.tab = 'edit';
-  $('tabEdit').classList.add('active');
-  $('tabPreview').classList.remove('active');
+/* Mobile Half / Full sheet toggle */
+$('sheetToggle').onclick = () => {
+  const full = $('layout').dataset.sheet === 'full';
+  $('layout').dataset.sheet = full ? 'half' : 'full';
+  $('sheetToggle').textContent = full ? '⇕ Full Screen' : '⇕ Show Preview';
 };
-$('tabPreview').onclick = () => {
-  $('layout').dataset.tab = 'preview';
-  $('tabPreview').classList.add('active');
-  $('tabEdit').classList.remove('active');
-  refreshPreview();
-};
+
+/* Auto-sync live preview as user edits */
+let previewTimer = 0;
+function schedulePreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(refreshPreview, 550);
+}
+['title', 'dateLabel', 'blessings', 'salutation', 'senderName', 'sealInitial', 'letterBody', 'useSynth'].forEach((id) => {
+  $(id).addEventListener('input', schedulePreview);
+  $(id).addEventListener('change', schedulePreview);
+});
 
 /* Tap-to-insert symbols into blessings */
 SYMBOL_CHOICES.forEach((sym) => {
