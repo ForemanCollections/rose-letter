@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customize Greeting — rose.letter</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:#030304;color:#e6ecea;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5}
+.layout{max-width:1160px;margin:0 auto;padding:18px;display:grid;grid-template-columns:1fr 390px;gap:24px;align-items:start}
+@media (max-width:920px){.layout{grid-template-columns:1fr}.preview-col{order:-1}}
+.topbar{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid #1b2220}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 15px;border-radius:999px;border:1px solid #5a2a40;background:rgba(255,45,125,.12);color:#ff9ec4;font:600 13px/1 system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.btn.primary{background:linear-gradient(135deg,#e6226b,#b0124a);border-color:#ff6ba4;color:#fff}
+.btn.ghost{background:transparent;border-color:#26302d;color:#aab5b2}
+.btn.green{border-color:#1e4d3a;background:rgba(78,230,168,.12);color:#4ee6a8}
+.panel{background:#0b0d0e;border:1px solid #1d2523;border-radius:14px;padding:18px;margin-bottom:16px}
+.panel h2{font-size:15px;color:#ff8fbd;margin-bottom:12px;font-family:ui-monospace,Menlo,Consolas,monospace}
+label{display:block;font-size:12px;color:#9aa8a4;margin:10px 0 4px}
+input[type=text],textarea,select{width:100%;background:#050708;border:1px solid #222c29;border-radius:8px;padding:9px 11px;color:#e6ecea;font:inherit;font-size:13px}
+textarea{min-height:84px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#ff5c99}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:10px}
+.photo-item{background:#050708;border:1px solid #222c29;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.photo-item img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px}
+.preview-col{position:sticky;top:18px}
+.phone{width:100%;max-width:390px;aspect-ratio:9/16;border:1px solid #26302d;border-radius:24px;overflow:hidden;background:#030304;box-shadow:0 0 36px rgba(255,45,125,.15)}
+.phone iframe{width:100%;height:100%;border:0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#161b19;border:1px solid #4ee6a8;color:#4ee6a8;padding:10px 18px;border-radius:999px;font-size:13px;display:none;z-index:20}
+.share-box{display:flex;gap:8px;align-items:center;margin-top:8px}
+.share-box input{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#4ee6a8}
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <a href="./index.html" class="btn ghost">← Dashboard</a>
+      <span id="statusText" style="font-size:12px;color:#8c9995">Loading…</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="previewBtn" class="btn">Refresh Preview</button>
+      <button id="saveBtn" class="btn primary">Save Changes</button>
+      <button id="publishBtn" class="btn green">Publish</button>
+    </div>
+  </div>
+
+  <div class="form-col">
+    <div class="panel">
+      <h2>1. Title &amp; Share Link</h2>
+      <div class="row">
+        <div>
+          <label for="title">Page Title</label>
+          <input id="title" type="text" maxlength="80">
+        </div>
+        <div>
+          <label for="dateLabel">Letter Date Label</label>
+          <input id="dateLabel" type="text" maxlength="40">
+        </div>
+      </div>
+      <label for="slug">Share Slug (letters, numbers, - and _)</label>
+      <input id="slug" type="text" maxlength="48">
+      <div class="share-box">
+        <input id="shareUrl" type="text" readonly>
+        <button id="copyShare" class="btn ghost" type="button">Copy</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>2. Decoding Blessings (one per line, max 20)</h2>
+      <textarea id="blessings" style="min-height:140px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px"></textarea>
+    </div>
+
+    <div class="panel">
+      <h2>3. Floating Photo Cards (up to 6)</h2>
+      <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+      <div id="photoGrid" class="photo-grid"></div>
+    </div>
+
+    <div class="panel">
+      <h2>4. Music</h2>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:#e6ecea">
+        <input id="useSynth" type="checkbox"> Use built-in Web Audio melody (Mohanam scale)
+      </label>
+      <label for="audioInput">Or upload custom MP3 / OGG / M4A (max 6 MB)</label>
+      <input id="audioInput" type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/ogg">
+      <p id="audioStatus" style="font-size:12px;color:#8c9995;margin-top:6px"></p>
+    </div>
+
+    <div class="panel">
+      <h2>5. Vintage Letter &amp; Wax Seal</h2>
+      <div class="row">
+        <div>
+          <label for="salutation">Salutation</label>
+          <input id="salutation" type="text" maxlength="60">
+        </div>
+        <div>
+          <label for="senderName">Signature Name</label>
+          <input id="senderName" type="text" maxlength="40">
+        </div>
+      </div>
+      <label for="sealInitial">Wax Seal Initial (1–2 characters)</label>
+      <input id="sealInitial" type="text" maxlength="2" style="max-width:100px">
+      <label for="letterBody">Letter Message</label>
+      <textarea id="letterBody" maxlength="800"></textarea>
+    </div>
+  </div>
+
+  <div class="preview-col">
+    <div class="phone">
+      <iframe id="previewFrame" title="Live greeting preview"></iframe>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script type="module">
+import { supabase, compressImage, getMediaUrl, MEDIA_BUCKET } from './supabase-client.js';
+
+const $ = (id) => document.getElementById(id);
+const toast = (msg) => {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => (t.style.display = 'none'), 2600);
+};
+
+const params = new URLSearchParams(location.search);
+const greetingId = params.get('id');
+if (!greetingId) location.href = './index.html';
+
+const { data: { session } } = await supabase.auth.getSession();
+if (!session) location.href = './index.html';
+
+let record = null;
+let photos = [];
+let audioPath = null;
+
+async function load() {
+  const { data, error } = await supabase
+    .from('greetings')
+    .select('*')
+    .eq('id', greetingId)
+    .eq('user_id', session.user.id)
+    .single();
+  if (error || !data) {
+    toast('Greeting not found');
+    setTimeout(() => (location.href = './index.html'), 1200);
+    return;
+  }
+  record = data;
+  photos = Array.isArray(data.photos) ? [...data.photos] : [];
+  audioPath = data.audio_path || null;
+
+  $('title').value = data.title || '';
+  $('dateLabel').value = data.date_label || '';
+  $('slug').value = data.slug || '';
+  $('blessings').value = (data.love_messages || []).join('\n');
+  $('useSynth').checked = data.use_synth_music ?? true;
+  $('salutation').value = data.letter_salutation || '';
+  $('senderName').value = data.sender_name || '';
+  $('sealInitial').value = data.seal_initial || 'S';
+  $('letterBody').value = data.letter_body || '';
+
+  updatePublishUI();
+  updateShareUrl();
+  updateAudioStatus();
+  renderPhotos();
+  refreshPreview();
+}
+
+function updatePublishUI() {
+  $('statusText').textContent = record.is_published ? '● Published' : '● Draft (only you can view)';
+  $('statusText').style.color = record.is_published ? '#4ee6a8' : '#ffb35c';
+  $('publishBtn').textContent = record.is_published ? 'Unpublish' : 'Publish';
+}
+
+function updateShareUrl() {
+  const slug = $('slug').value.trim() || record.slug;
+  $('shareUrl').value = new URL(`./view.html?g=${encodeURIComponent(slug)}`, location.href).href;
+}
+$('slug').addEventListener('input', updateShareUrl);
+$('copyShare').onclick = async () => {
+  await navigator.clipboard.writeText($('shareUrl').value);
+  toast('Share link copied!');
+};
+
+function updateAudioStatus() {
+  $('audioStatus').textContent = audioPath ? `Uploaded track: ${audioPath.split('/').pop()}` : 'No custom MP3 uploaded';
+}
+
+function renderPhotos() {
+  const grid = $('photoGrid');
+  grid.innerHTML = '';
+  photos.forEach((p, idx) => {
+    const item = document.createElement('div');
+    item.className = 'photo-item';
+    const img = document.createElement('img');
+    img.src = getMediaUrl(p.path);
+    img.style.objectPosition = p.focus || '50% 45%';
+
+    const note = document.createElement('input');
+    note.type = 'text';
+    note.placeholder = 'Caption';
+    note.maxLength = 30;
+    note.value = p.note || '';
+    note.oninput = () => (p.note = note.value);
+
+    const focus = document.createElement('select');
+    [['50% 45%', 'Center'], ['50% 20%', 'Top / Face'], ['50% 75%', 'Bottom']].forEach(([val, lbl]) => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = lbl;
+      if ((p.focus || '50% 45%') === val) opt.selected = true;
+      focus.appendChild(opt);
+    });
+    focus.onchange = () => {
+      p.focus = focus.value;
+      img.style.objectPosition = p.focus;
+    };
+
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'btn ghost';
+    rm.textContent = 'Remove';
+    rm.onclick = async () => {
+      await supabase.storage.from(MEDIA_BUCKET).remove([p.path]);
+      photos.splice(idx, 1);
+      renderPhotos();
+      refreshPreview();
+    };
+
+    item.append(img, note, focus, rm);
+    grid.appendChild(item);
+  });
+}
+
+$('photoInput').onchange = async (e) => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  for (const file of files) {
+    if (photos.length >= 6) {
+      toast('Maximum 6 photos allowed');
+      break;
+    }
+    try {
+      toast('Compressing & uploading photo…');
+      const blob = await compressImage(file, 1280, 0.84);
+      const path = `${session.user.id}/${greetingId}/${crypto.randomUUID()}.jpg`;
+      const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, blob, {
+        contentType: 'image/jpeg',
+        upsert: false,
+      });
+      if (error) throw error;
+      photos.push({ path, note: '', focus: '50% 45%' });
+      renderPhotos();
+      refreshPreview();
+      toast('Photo added');
+    } catch (err) {
+      toast(err.message || 'Upload failed');
+    }
+  }
+};
+
+$('audioInput').onchange = async (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  if (file.size > 6 * 1024 * 1024) {
+    toast('Audio must be under 6 MB');
+    return;
+  }
+  const ext = file.name.split('.').pop()?.toLowerCase() || 'mp3';
+  const path = `${session.user.id}/${greetingId}/song.${ext}`;
+  toast('Uploading audio…');
+  const { error } = await supabase.storage.from(MEDIA_BUCKET).upload(path, file, {
+    contentType: file.type || 'audio/mpeg',
+    upsert: true,
+  });
+  if (error) {
+    toast(error.message);
+    return;
+  }
+  audioPath = path;
+  $('useSynth').checked = false;
+  updateAudioStatus();
+  refreshPreview();
+  toast('Audio uploaded');
+};
+
+function collectPayload() {
+  const blessings = $('blessings')
+    .value.split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+  return {
+    title: $('title').value.trim() || 'Happy New Year 2027',
+    date_label: $('dateLabel').value.trim() || 'New Year 2027',
+    slug: $('slug').value.trim(),
+    love_messages: blessings,
+    photos,
+    audio_path: audioPath,
+    use_synth_music: $('useSynth').checked,
+    letter_salutation: $('salutation').value.trim() || 'My love,',
+    letter_body: $('letterBody').value.trim(),
+    sender_name: $('senderName').value.trim() || 'Yours',
+    seal_initial: ($('sealInitial').value.trim() || 'S').slice(0, 2),
+  };
+}
+
+function refreshPreview() {
+  localStorage.setItem('greeting_preview', JSON.stringify(collectPayload()));
+  $('previewFrame').src = `./view.html?preview=1&t=${Date.now()}`;
+}
+$('previewBtn').onclick = refreshPreview;
+
+async function save(extra = {}) {
+  const payload = { ...collectPayload(), ...extra };
+  const { data, error } = await supabase
+    .from('greetings')
+    .update(payload)
+    .eq('id', greetingId)
+    .eq('user_id', session.user.id)
+    .select('*')
+    .single();
+  if (error) {
+    toast(error.message);
+    return false;
+  }
+  record = data;
+  updatePublishUI();
+  updateShareUrl();
+  toast('Saved!');
+  return true;
+}
+
+$('saveBtn').onclick = () => save();
+$('publishBtn').onclick = () => save({ is_published: !record.is_published });
+
+await load();
+</script>
+</body>
+</html>

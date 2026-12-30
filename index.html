@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rose &amp; Letter — Create Your Own 3D Greeting</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:radial-gradient(ellipse 70% 40% at 50% 0%,rgba(255,40,120,.16),transparent 70%),#030304;color:#e6ecea;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5}
+.wrap{max-width:860px;margin:0 auto;padding:28px 18px 64px}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:20px;border-bottom:1px solid #1b2220}
+.brand{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;color:#ffe3ef;letter-spacing:.03em}
+.brand span{color:#ff5c99}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid #5a2a40;background:rgba(255,45,125,.12);color:#ff9ec4;font:600 13px/1 system-ui,sans-serif;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s}
+.btn:hover{background:rgba(255,45,125,.24);border-color:#ff5c99}
+.btn.primary{background:linear-gradient(135deg,#e6226b,#b0124a);border-color:#ff6ba4;color:#fff}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;border-color:#26302d;color:#aab5b2}
+.btn.danger{border-color:#5a1d28;color:#ff8095;background:rgba(220,38,38,.08)}
+.hero{padding:56px 0 36px;text-align:center}
+.hero h1{font-size:clamp(26px,5vw,40px);color:#ffe3ef;text-shadow:0 0 24px rgba(255,45,125,.35);margin-bottom:12px}
+.hero p{max-width:560px;margin:0 auto 24px;color:#aab5b2;font-size:15px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:20px}
+.card{background:#0b0d0e;border:1px solid #1d2523;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.card h3{font-size:16px;color:#ffe3ef}
+.meta{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#7e8b87;display:flex;justify-content:space-between;align-items:center}
+.badge{padding:2px 8px;border-radius:999px;font-size:11px;border:1px solid #26302d}
+.badge.pub{color:#4ee6a8;border-color:#1e4d3a;background:rgba(78,230,168,.08)}
+.badge.draft{color:#ffb35c;border-color:#4d3518;background:rgba(255,179,92,.08)}
+.card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:8px}
+.empty{text-align:center;padding:42px 18px;border:1px dashed #24302c;border-radius:14px;color:#8c9995;margin-top:20px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#161b19;border:1px solid #4ee6a8;color:#4ee6a8;padding:10px 18px;border-radius:999px;font-size:13px;display:none;z-index:20}
+.user-pill{display:flex;align-items:center;gap:10px;font-size:13px;color:#cfd6d4}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="brand">rose<span>.letter</span></div>
+    <div id="navAuth"></div>
+  </nav>
+
+  <section id="landing" style="display:none">
+    <div class="hero">
+      <h1>Send a Living 3D Rose &amp; Letter</h1>
+      <p>Customize a glowing 3D code-textured rose and beating heart with your own photos, music, blessings, and wax-sealed letter—then share a private link.</p>
+      <div class="actions">
+        <button id="googleLogin" class="btn primary">Continue with Google</button>
+        <a href="./view.html" class="btn">Preview Demo</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="dashboard" style="display:none;padding-top:28px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div>
+        <h2 style="font-size:20px;color:#ffe3ef">My Greetings</h2>
+        <p style="font-size:13px;color:#8c9995">Create, customize, and share your 3D greetings.</p>
+      </div>
+      <button id="createBtn" class="btn primary">+ New Greeting</button>
+    </div>
+    <div id="list"></div>
+  </section>
+</div>
+<div id="toast" class="toast"></div>
+
+<script type="module">
+import { supabase, generateSlug, DEFAULT_GREETING } from './supabase-client.js';
+
+const $ = (id) => document.getElementById(id);
+const toast = (msg) => {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => (t.style.display = 'none'), 2600);
+};
+
+async function signInWithGoogle() {
+  const redirectTo = new URL('./index.html', location.href).href;
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo },
+  });
+  if (error) toast(error.message);
+}
+
+$('googleLogin').onclick = signInWithGoogle;
+
+async function render(session) {
+  const nav = $('navAuth');
+  if (!session) {
+    $('landing').style.display = 'block';
+    $('dashboard').style.display = 'none';
+    nav.innerHTML = '';
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.textContent = 'Sign in with Google';
+    btn.onclick = signInWithGoogle;
+    nav.appendChild(btn);
+    return;
+  }
+
+  $('landing').style.display = 'none';
+  $('dashboard').style.display = 'block';
+  nav.innerHTML = '';
+  const pill = document.createElement('div');
+  pill.className = 'user-pill';
+  const email = document.createElement('span');
+  email.textContent = session.user.email || 'Signed in';
+  const out = document.createElement('button');
+  out.className = 'btn ghost';
+  out.textContent = 'Sign out';
+  out.onclick = () => supabase.auth.signOut();
+  pill.append(email, out);
+  nav.appendChild(pill);
+
+  await loadGreetings(session.user.id);
+}
+
+async function loadGreetings(userId) {
+  const list = $('list');
+  list.innerHTML = '<p style="margin-top:20px;color:#8c9995;font-size:13px">Loading your greetings…</p>';
+  const { data, error } = await supabase
+    .from('greetings')
+    .select('*')
+    .eq('user_id', userId)
+    .order('updated_at', { ascending: false });
+
+  if (error) {
+    list.innerHTML = `<p style="margin-top:20px;color:#ff8095">${error.message}</p>`;
+    return;
+  }
+
+  if (!data.length) {
+    list.innerHTML = '<div class="empty">No greetings yet. Click <strong>+ New Greeting</strong> to create your first one.</div>';
+    return;
+  }
+
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+
+  data.forEach((g) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const title = document.createElement('h3');
+    title.textContent = g.title || 'Untitled Greeting';
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const slugSpan = document.createElement('span');
+    slugSpan.textContent = `?g=${g.slug}`;
+    const badge = document.createElement('span');
+    badge.className = `badge ${g.is_published ? 'pub' : 'draft'}`;
+    badge.textContent = g.is_published ? 'Published' : 'Draft';
+    meta.append(slugSpan, badge);
+
+    const info = document.createElement('div');
+    info.style.cssText = 'font-size:12px;color:#8c9995';
+    const photoCount = Array.isArray(g.photos) ? g.photos.length : 0;
+    const msgCount = Array.isArray(g.love_messages) ? g.love_messages.length : 0;
+    info.textContent = `${photoCount} photo${photoCount === 1 ? '' : 's'} · ${msgCount} blessing${msgCount === 1 ? '' : 's'} · Seal "${g.seal_initial}"`;
+
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
+
+    const editLink = document.createElement('a');
+    editLink.className = 'btn primary';
+    editLink.href = `./edit.html?id=${encodeURIComponent(g.id)}`;
+    editLink.textContent = 'Customize';
+
+    const viewLink = document.createElement('a');
+    viewLink.className = 'btn';
+    viewLink.href = `./view.html?g=${encodeURIComponent(g.slug)}`;
+    viewLink.target = '_blank';
+    viewLink.textContent = 'Open';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'btn ghost';
+    copyBtn.textContent = 'Copy Link';
+    copyBtn.onclick = async () => {
+      const shareUrl = new URL(`./view.html?g=${encodeURIComponent(g.slug)}`, location.href).href;
+      await navigator.clipboard.writeText(shareUrl);
+      toast(g.is_published ? 'Share link copied!' : 'Copied (publish it first so others can view)');
+    };
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn danger';
+    delBtn.textContent = 'Delete';
+    delBtn.onclick = async () => {
+      if (!confirm(`Delete "${g.title}"?`)) return;
+      const { error: delErr } = await supabase.from('greetings').delete().eq('id', g.id);
+      if (delErr) toast(delErr.message);
+      else {
+        toast('Deleted');
+        loadGreetings(userId);
+      }
+    };
+
+    actions.append(editLink, viewLink, copyBtn, delBtn);
+    card.append(title, meta, info, actions);
+    grid.appendChild(card);
+  });
+
+  list.innerHTML = '';
+  list.appendChild(grid);
+}
+
+$('createBtn').onclick = async () => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return;
+  const slug = generateSlug(8);
+  const { data, error } = await supabase
+    .from('greetings')
+    .insert({
+      user_id: session.user.id,
+      slug,
+      title: DEFAULT_GREETING.title,
+      date_label: DEFAULT_GREETING.date_label,
+      love_messages: DEFAULT_GREETING.love_messages,
+      photos: [],
+      use_synth_music: true,
+      letter_salutation: DEFAULT_GREETING.letter_salutation,
+      letter_body: DEFAULT_GREETING.letter_body,
+      sender_name: session.user.user_metadata?.full_name?.split(' ')[0] || 'Yours',
+      seal_initial: (session.user.user_metadata?.full_name?.[0] || 'S').toUpperCase(),
+      is_published: false,
+    })
+    .select('id')
+    .single();
+
+  if (error) {
+    toast(error.message);
+    return;
+  }
+  location.href = `./edit.html?id=${encodeURIComponent(data.id)}`;
+};
+
+const { data: { session } } = await supabase.auth.getSession();
+render(session);
+supabase.auth.onAuthStateChange((_event, nextSession) => render(nextSession));
+</script>
+</body>
+</html>
