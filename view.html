@@ -565,10 +565,10 @@ if(photoList.length>0){
     cards.forEach((c,k)=>{
       const slotPos=activeSlots.indexOf(k);
       if(slotPos===-1){c.card.style.visibility='hidden';return}
-      const t=readyAt?Date.now()-readyAt-800-slotPos*900:-1;
+      const t=readyAt?Date.now()-readyAt-400-slotPos*700:-1;
       if(t<0){c.card.style.visibility='hidden';c.n=-1;return}
-      const step=photoList.length>3?3:photoList.length;
-      const n=(slotPos+step*Math.floor(t/7000))%photoList.length;
+      const step=photoList.length>3?3:1;
+      const n=(slotPos+step*Math.floor(t/5000))%photoList.length;
       if(n===c.n)return;
       c.n=n;c.card._photoIndex=n;
       c.img.src=photoList[n].src;c.img.style.objectPosition=photoList[n].focus;
