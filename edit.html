@@ -90,6 +90,7 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
       <p class="sub">Add up to 9 photos. 3 float at a time and cycle cleanly around the rose.</p>
       <label class="upload-btn" for="photoInput">+ Add Photos</label>
       <input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp" multiple style="display:none">
+      <label class="check-row"><input id="previewPlaceholders" type="checkbox" checked> Show Image 1, 2, 3 guide in preview (not on live link)</label>
       <div id="photoGrid" class="photo-grid"></div>
     </div>
 
@@ -269,7 +270,7 @@ function schedulePreview() {
   clearTimeout(previewTimer);
   previewTimer = setTimeout(refreshPreview, 550);
 }
-['title', 'dateLabel', 'blessings', 'salutation', 'senderName', 'sealInitial', 'letterBody', 'useSynth'].forEach((id) => {
+['title', 'dateLabel', 'blessings', 'salutation', 'senderName', 'sealInitial', 'letterBody', 'useSynth', 'previewPlaceholders'].forEach((id) => {
   $(id).addEventListener('input', schedulePreview);
   $(id).addEventListener('change', schedulePreview);
 });
@@ -518,6 +519,7 @@ function collectPayload() {
     photos,
     audio_path: audioPath,
     use_synth_music: $('useSynth').checked,
+    previewPlaceholders: $('previewPlaceholders').checked,
     letter_salutation: $('salutation').value.trim() || 'My love,',
     letter_body: $('letterBody').value.trim(),
     sender_name: $('senderName').value.trim() || 'Yours',

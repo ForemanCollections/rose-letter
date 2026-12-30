@@ -528,8 +528,16 @@ if(!still)requestAnimationFrame(frame);
 begin();
 
 /* ---------- photo cards + quick gallery ---------- */
+const isPreview=new URLSearchParams(location.search).get('preview')==='1';
 const rawPhotos=Array.isArray(cfg.photos)?cfg.photos.filter(p=>p&&p.path):[];
-const photoList=rawPhotos.map(p=>({src:getMediaUrl(p.path),note:p.note||'',focus:p.focus||'50% 45%'})).filter(p=>p.src);
+const realPhotos=rawPhotos.map(p=>({src:getMediaUrl(p.path),note:p.note||'',focus:p.focus||'50% 45%'})).filter(p=>p.src);
+
+function makePlaceholderSvg(num){
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1a0710"/><stop offset="100%" stop-color="#0a0408"/></linearGradient></defs><rect width="300" height="400" fill="url(#g)"/><rect x="14" y="14" width="272" height="372" rx="14" fill="none" stroke="${th.accentColor}" stroke-opacity=".45" stroke-dasharray="8 6" stroke-width="2"/><text x="150" y="185" text-anchor="middle" fill="${th.accentColor}" font-family="system-ui,sans-serif" font-size="26" font-weight="700">Image ${num}</text><text x="150" y="218" text-anchor="middle" fill="#9aa8a4" font-family="system-ui,sans-serif" font-size="14">Preview Position</text></svg>`;
+  return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg);
+}
+
+const photoList=realPhotos.length>0?realPhotos:(isPreview&&cfg.previewPlaceholders?[1,2,3].map(n=>({src:makePlaceholderSvg(n),note:`Image ${n}`,focus:'50% 50%'})):[]);
 
 const view=document.createElement('div');
 view.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;background:rgba(3,3,4,.94)';
@@ -575,14 +583,16 @@ const cards=PLACE.map(([pos,cardTilt],k)=>{
 
 let readyAt=0;
 if(photoList.length>0){
+  const activeSlots=photoList.length===1?[1]:photoList.length===2?[0,1]:[0,1,2];
   setInterval(()=>{
     if(!ready)readyAt=0;else if(!readyAt)readyAt=Date.now();
     cards.forEach((c,k)=>{
-      if(k>=photoList.length){c.card.style.visibility='hidden';return}
-      const t=readyAt?Date.now()-readyAt-800-k*1000:-1;
+      const slotPos=activeSlots.indexOf(k);
+      if(slotPos===-1){c.card.style.visibility='hidden';return}
+      const t=readyAt?Date.now()-readyAt-800-slotPos*900:-1;
       if(t<0){c.card.style.visibility='hidden';c.n=-1;return}
       const step=photoList.length>3?3:photoList.length;
-      const n=(k+step*Math.floor(t/7000))%photoList.length;
+      const n=(slotPos+step*Math.floor(t/7000))%photoList.length;
       if(n===c.n)return;
       c.n=n;c.card._photoIndex=n;
       c.img.src=photoList[n].src;c.img.style.objectPosition=photoList[n].focus;
@@ -593,19 +603,21 @@ if(photoList.length>0){
     });
   },200);
 
-  const galleryBtn=document.createElement('button');
-  galleryBtn.className='pill';
-  galleryBtn.textContent=`Photos (${photoList.length})`;
-  galleryBtn.style.cssText='position:absolute;right:12px;bottom:max(14px,env(safe-area-inset-bottom));z-index:3';
-  ['pointerdown','pointerup'].forEach(ev=>galleryBtn.addEventListener(ev,e=>e.stopPropagation()));
-  galleryBtn.onclick=()=>showModal(0);
-  stage.appendChild(galleryBtn);
+  if(realPhotos.length>0){
+    const galleryBtn=document.createElement('button');
+    galleryBtn.className='pill';
+    galleryBtn.textContent=`Photos (${realPhotos.length})`;
+    galleryBtn.style.cssText='position:absolute;right:12px;bottom:max(14px,env(safe-area-inset-bottom));z-index:3';
+    ['pointerdown','pointerup'].forEach(ev=>galleryBtn.addEventListener(ev,e=>e.stopPropagation()));
+    galleryBtn.onclick=()=>showModal(0);
+    stage.appendChild(galleryBtn);
+  }
 }
 
 const fitCards=()=>{
   const smallH=stage.clientHeight<540,smallW=stage.clientWidth<390;
-  const w=(smallH||smallW)?'21%':'23%';
-  cards.slice(0,2).forEach(c=>{c.card.style.top=smallH?'24%':'21%';c.card.style.width=w});
+  const w=photoList.length===1?((smallH||smallW)?'22%':'24%'):((smallH||smallW)?'21%':'23%');
+  cards.slice(0,2).forEach(c=>{c.card.style.top=smallH?'24%':'21%';c.card.style.width=w;c.card.style.maxWidth=photoList.length===1?'114px':'110px'});
   cards[2].card.style.width=w;
   cards[2].card.style.bottom=smallH?'68px':'76px';
 };
