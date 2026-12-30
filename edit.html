@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{min-height:100vh;min-height:100dvh;background:#030304;color:#e6ecea;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5;-webkit-tap-highlight-color:transparent}
-.topbar{position:sticky;top:0;z-index:15;background:rgba(3,3,4,.94);backdrop-filter:blur(10px);border-bottom:1px solid #1b2220;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.topbar{position:sticky;top:0;z-index:15;background:rgba(3,3,4,.94);backdrop-filter:blur(10px);border-bottom:1px solid #1b2220;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .layout{max-width:1100px;margin:0 auto;padding:14px 14px calc(36px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 380px;gap:24px;align-items:start}
 .sheet-bar{display:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 15px;border-radius:999px;border:1px solid #5a2a40;background:rgba(255,45,125,.12);color:#ff9ec4;font:600 13px/1 system-ui,sans-serif;cursor:pointer;text-decoration:none}
@@ -15,10 +15,10 @@ body{min-height:100vh;min-height:100dvh;background:#030304;color:#e6ecea;font-fa
 .btn.ghost{background:transparent;border-color:#26302d;color:#aab5b2}
 .btn.green{border-color:#1e4d3a;background:rgba(78,230,168,.12);color:#4ee6a8}
 .btn.sm{min-height:36px;padding:6px 10px;font-size:12px}
-.panel{background:linear-gradient(165deg,rgba(16,18,20,.92),rgba(9,10,12,.96));border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:18px;margin-bottom:14px}
-.panel h2{font-size:16px;color:#ffe3ef;margin-bottom:4px}
-.sub{font-size:12px;color:#8c9995;margin-bottom:12px}
-label.lbl{display:block;font-size:12px;color:#9aa8a4;margin:12px 0 4px}
+.panel{background:linear-gradient(165deg,rgba(16,18,20,.92),rgba(9,10,12,.96));border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:20px 18px;margin-bottom:16px}
+.panel h2{font-size:16px;color:#ffe3ef;margin-bottom:6px;letter-spacing:.01em}
+.sub{font-size:13px;color:#8c9995;margin-bottom:14px;line-height:1.5}
+label.lbl{display:block;font-size:12px;color:#9aa8a4;margin:14px 0 6px}
 input[type=text],textarea{width:100%;min-height:44px;background:#050708;border:1px solid #222c29;border-radius:10px;padding:10px 12px;color:#e6ecea;font:inherit;font-size:16px}
 textarea{min-height:96px;resize:vertical}
 input:focus,textarea:focus{outline:none;border-color:#ff5c99}
@@ -37,12 +37,12 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
 .swatches{display:flex;align-items:center;flex-shrink:0}
 .swatch{width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);margin-left:-6px}
 .swatch:first-child{margin-left:0}
-.sym-bar{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
-.sym-btn{min-width:42px;min-height:40px;border-radius:10px;border:1px solid #222c29;background:#050708;color:#ffe3ef;font-size:17px;cursor:pointer;padding:0 10px}
+.sym-bar{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
+.sym-btn{min-width:42px;min-height:42px;border-radius:10px;border:1px solid #222c29;background:#050708;color:#ffe3ef;font-size:17px;cursor:pointer;padding:0 10px}
 .sym-btn.active{border-color:#ff5c99;background:rgba(255,45,125,.18);color:#ff9ec4}
-.check-row{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:#e6ecea;font-size:14px;margin-top:8px}
+.check-row{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:#e6ecea;font-size:14px;margin-top:10px}
 .check-row input{width:20px;height:20px;accent-color:#ff2d7d}
-.share-box{display:flex;gap:8px;align-items:center}
+.share-box{display:flex;gap:10px;align-items:center;margin-top:4px}
 .preview-col{position:sticky;top:74px;display:flex;justify-content:center}
 .phone{width:100%;max-width:380px;aspect-ratio:9/16;border:1px solid #26302d;border-radius:26px;overflow:hidden;background:#030304;box-shadow:0 0 36px rgba(255,45,125,.15)}
 .phone iframe{width:100%;height:100%;border:0}

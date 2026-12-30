@@ -13,8 +13,8 @@ main{position:relative;height:100vh;height:100dvh;max-width:540px;margin:auto;ov
 canvas.gl{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 10px var(--glow))}
 #stage::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 70% 42% at 50% 38%,var(--glow),transparent)}
 .pill{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 13px;border-radius:999px;background:rgba(12,10,14,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--accent) 32%,transparent);color:var(--accent);font:600 12px/1 system-ui,sans-serif;cursor:pointer}
-#love{position:absolute;left:16px;right:16px;top:calc(22px + env(safe-area-inset-top));z-index:1;text-align:center;pointer-events:none;font-family:var(--love-font);font-weight:700;font-size:var(--love-size);line-height:1.45;color:var(--love-color);text-shadow:0 0 6px var(--accent),0 0 18px var(--glow),0 0 32px var(--glow);animation:beat 2.4s ease-in-out infinite}
-#love:not(:empty)::after{content:var(--sub-symbol);display:block;margin-top:2px;font-size:13px;font-weight:400;letter-spacing:.25em;color:var(--accent)}
+#love{position:absolute;left:20px;right:20px;top:calc(26px + env(safe-area-inset-top));z-index:1;text-align:center;pointer-events:none;font-family:var(--love-font);font-weight:700;font-size:var(--love-size);line-height:1.5;color:var(--love-color);text-shadow:0 0 6px var(--accent),0 0 18px var(--glow),0 0 32px var(--glow);animation:beat 2.4s ease-in-out infinite}
+#love:not(:empty)::after{content:var(--sub-symbol);display:block;margin-top:6px;font-size:13px;font-weight:400;letter-spacing:.25em;color:var(--accent)}
 @keyframes twinkle{0%,100%{opacity:.1}50%{opacity:.85}}
 @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -807,7 +807,7 @@ drawWaxSeal(sealCanvas,cfg.seal_initial||'S');
 const replyTrigger=document.createElement('button');
 replyTrigger.type='button';
 replyTrigger.textContent='Reply \u2709';
-replyTrigger.style.cssText=`display:${(!isPreview&&cfg.id)?'block':'none'};margin:10px auto 0;padding:7px 18px;border-radius:999px;border:1px solid ${th.letterInkColor}55;background:${th.letterInkColor}14;color:${th.letterInkColor};font:600 13px/1 system-ui,sans-serif;cursor:pointer`;
+replyTrigger.style.cssText=`display:${(!isPreview&&cfg.id)?'block':'none'};margin:14px auto 0;min-height:40px;padding:9px 22px;border-radius:999px;border:1px solid ${th.letterInkColor}55;background:${th.letterInkColor}14;color:${th.letterInkColor};font:600 13px/1 system-ui,sans-serif;cursor:pointer`;
 card.appendChild(replyTrigger);
 
 const replyCard=document.createElement('div');
