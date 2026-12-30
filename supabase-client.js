@@ -150,7 +150,6 @@ export const DEFAULT_GREETING = {
   ],
   photos: [],
   audio_path: null,
-  use_synth_music: false,
   letter_salutation: 'My love,',
   letter_body:
     'every bloom here is for you. In this new year, I still choose you, today and always.',

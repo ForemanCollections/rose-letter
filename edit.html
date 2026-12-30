@@ -137,10 +137,12 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
       <label class="lbl">Accent Symbol</label>
       <div id="symbolPicker" class="sym-bar"></div>
 
-      <label class="check-row"><input id="useSynth" type="checkbox"> Use built-in soft melody instead of default song</label>
-      <label class="lbl" for="audioInput">Or upload your own song (MP3 / M4A, max 6 MB)</label>
+      <label class="lbl" for="audioInput">Upload your own song (MP3 / M4A, max 6 MB)</label>
       <input id="audioInput" type="file" accept="audio/mpeg,audio/mp3,audio/mp4,audio/ogg" style="min-height:44px;color:#9aa8a4">
-      <p id="audioStatus" style="font-size:12px;color:#8c9995;margin-top:6px"></p>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px">
+        <p id="audioStatus" style="font-size:12px;color:#8c9995"></p>
+        <button id="resetAudioBtn" class="btn sm ghost" type="button" style="display:none">Use Default Song</button>
+      </div>
     </div>
 
     <div class="panel">
@@ -270,7 +272,7 @@ function schedulePreview() {
   clearTimeout(previewTimer);
   previewTimer = setTimeout(refreshPreview, 550);
 }
-['title', 'dateLabel', 'blessings', 'salutation', 'senderName', 'sealInitial', 'letterBody', 'useSynth', 'previewPlaceholders'].forEach((id) => {
+['title', 'dateLabel', 'blessings', 'salutation', 'senderName', 'sealInitial', 'letterBody', 'previewPlaceholders'].forEach((id) => {
   $(id).addEventListener('input', schedulePreview);
   $(id).addEventListener('change', schedulePreview);
 });
@@ -355,7 +357,6 @@ async function load() {
   $('title').value = data.title || '';
   $('dateLabel').value = data.date_label || '';
   $('blessings').value = (data.love_messages || []).join('\n');
-  $('useSynth').checked = data.use_synth_music ?? true;
   $('salutation').value = data.letter_salutation || '';
   $('senderName').value = data.sender_name || '';
   $('sealInitial').value = data.seal_initial || 'S';
@@ -382,8 +383,18 @@ $('copyShare').onclick = async () => {
 };
 
 function updateAudioStatus() {
-  $('audioStatus').textContent = audioPath ? `Uploaded: ${audioPath.split('/').pop()}` : 'Using default song (default-audio.mp3)';
+  $('audioStatus').textContent = audioPath ? `Uploaded: ${audioPath.split('/').pop()}` : 'Using default song';
+  $('resetAudioBtn').style.display = audioPath ? 'inline-flex' : 'none';
 }
+
+$('resetAudioBtn').onclick = async () => {
+  if (audioPath) await supabase.storage.from(MEDIA_BUCKET).remove([audioPath]);
+  audioPath = null;
+  await persistFields({ audio_path: null });
+  updateAudioStatus();
+  refreshPreview();
+  toast('Reset to default song');
+};
 
 function renderPhotos() {
   const grid = $('photoGrid');
@@ -499,8 +510,7 @@ $('audioInput').onchange = async (e) => {
     return;
   }
   audioPath = path;
-  $('useSynth').checked = false;
-  await persistFields({ audio_path: audioPath, use_synth_music: false });
+  await persistFields({ audio_path: audioPath });
   updateAudioStatus();
   refreshPreview();
   toast('Song uploaded');
@@ -518,7 +528,6 @@ function collectPayload() {
     love_messages: blessings,
     photos,
     audio_path: audioPath,
-    use_synth_music: $('useSynth').checked,
     previewPlaceholders: $('previewPlaceholders').checked,
     letter_salutation: $('salutation').value.trim() || 'My love,',
     letter_body: $('letterBody').value.trim(),

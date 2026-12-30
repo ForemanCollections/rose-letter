@@ -423,36 +423,8 @@ if(!still){
 }
 
 /* ---------- unified Web Audio ---------- */
-let ac=null,masterGain=null,musicGain=null,playing=false,synthLoop=0,when=0,bar=0,mp3Loaded=false,mp3Loading=false;
-const trackUrl=cfg.use_synth_music?null:(cfg.audio_path?getMediaUrl(cfg.audio_path):DEFAULT_AUDIO_URL);
-
-const DRONE=[[48,55],[45,52],[43,50],[48,55]];
-const TUNE=[[[76,2],[79,1],[81,2],[79,1]],[[76,1],[74,1],[72,1],[74,3]],[[79,2],[81,1],[84,2],[81,1]],[[79,1],[76,1],[74,1],[72,3]]];
-function flute(m,at,len){
-  const o=ac.createOscillator(),g=ac.createGain(),v=ac.createOscillator(),d=ac.createGain(),f=440*Math.pow(2,(m-69)/12);
-  o.frequency.value=f;v.frequency.value=5.2;d.gain.setValueAtTime(0,at);d.gain.linearRampToValueAtTime(f*.012,at+Math.min(.7,len));
-  v.connect(d);d.connect(o.frequency);
-  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.14,at+.12);g.gain.setValueAtTime(.12,at+len*.75);g.gain.exponentialRampToValueAtTime(.001,at+len+.25);
-  o.connect(g);g.connect(musicGain);o.start(at);v.start(at);o.stop(at+len+.3);v.stop(at+len+.3);
-}
-function note(m,at,len,level,type){
-  const o=ac.createOscillator(),g=ac.createGain();
-  o.type=type;o.frequency.value=440*Math.pow(2,(m-69)/12);
-  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(level,at+(len>3?1:.03));
-  g.gain.exponentialRampToValueAtTime(.001,at+len);
-  o.connect(g);g.connect(musicGain);o.start(at);o.stop(at+len);
-}
-function scheduleSynth(){
-  const b=.62;
-  while(when<ac.currentTime+1){
-    const c=DRONE[bar%4];
-    c.forEach(m=>note(m,when,b*6+.4,.06,'sine'));
-    [0,7,12,16,12,7].forEach((k,i)=>note(c[0]+12+k,when+i*b,.9,.035,'triangle'));
-    [0,3].forEach(i=>note(36,when+i*b,.28,.12,'sine'));
-    let t=when;TUNE[bar%4].forEach(([m,n])=>{flute(m,t,n*b);t+=n*b});
-    when+=b*6;bar++;
-  }
-}
+let ac=null,masterGain=null,musicGain=null,playing=false,mp3Loaded=false,mp3Loading=false;
+const trackUrl=cfg.audio_path?getMediaUrl(cfg.audio_path):DEFAULT_AUDIO_URL;
 
 function ensureAudio(){
   const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;
@@ -469,27 +441,22 @@ async function toggleMusic(forceOn){
   const nextState=typeof forceOn==='boolean'?forceOn:!playing;
   if(nextState===playing)return;
   playing=nextState;
-  clearInterval(synthLoop);
   const now=ac.currentTime;
   if(playing){
     await ac.resume();
     musicGain.gain.cancelScheduledValues(now);
     musicGain.gain.setValueAtTime(musicGain.gain.value,now);
     musicGain.gain.linearRampToValueAtTime(heartMode?.35:.85,now+1.2);
-    if(trackUrl){
-      if(!mp3Loaded&&!mp3Loading){
-        mp3Loading=true;
-        try{
-          const res=await fetch(trackUrl);
-          const buf=await ac.decodeAudioData(await res.arrayBuffer());
-          const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
-          src.connect(musicGain);src.start();mp3Loaded=true;
-        }catch{
-          mp3Loading=false;when=Math.max(when,now+.1);scheduleSynth();synthLoop=setInterval(scheduleSynth,250);
-        }
+    if(trackUrl&&!mp3Loaded&&!mp3Loading){
+      mp3Loading=true;
+      try{
+        const res=await fetch(trackUrl);
+        const buf=await ac.decodeAudioData(await res.arrayBuffer());
+        const src=ac.createBufferSource();src.buffer=buf;src.loop=true;
+        src.connect(musicGain);src.start();mp3Loaded=true;
+      }catch{
+        mp3Loading=false;
       }
-    }else{
-      when=Math.max(when,now+.1);scheduleSynth();synthLoop=setInterval(scheduleSynth,250);
     }
   }else{
     musicGain.gain.cancelScheduledValues(now);
