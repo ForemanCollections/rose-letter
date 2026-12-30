@@ -414,19 +414,133 @@ async function openVintageReply(reply, greeting, userId, onUpdated) {
 
   card.append(closeBtn, dateEl, sal, body, sign, sealWrap, paperCanvas);
 
+  function exportReplyPng() {
+    const pad = 24, scale = 3;
+    const cw = card.offsetWidth, ch = card.offsetHeight;
+    const out = document.createElement('canvas');
+    out.width = (cw + pad * 2) * scale;
+    out.height = (ch + pad * 2) * scale;
+    const ctx = out.getContext('2d');
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = '#030304';
+    ctx.fillRect(0, 0, cw + pad * 2, ch + pad * 2);
+    const g = ctx.createRadialGradient((cw + pad * 2) / 2, (ch + pad * 2) * .45, 10, (cw + pad * 2) / 2, (ch + pad * 2) / 2, (ch + pad * 2) * .6);
+    g.addColorStop(0, 'rgba(255,45,125,.24)');
+    g.addColorStop(1, 'rgba(255,45,125,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, cw + pad * 2, ch + pad * 2);
+
+    ctx.drawImage(paperCanvas, pad, pad, cw, ch);
+
+    const cardRect = card.getBoundingClientRect();
+    ctx.fillStyle = '#4d0f24';
+    ctx.textBaseline = 'top';
+
+    const dRect = dateEl.getBoundingClientRect();
+    ctx.save();
+    ctx.globalAlpha = .72;
+    ctx.font = 'italic 12px Georgia,serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(dateEl.textContent, pad + cw / 2, pad + (dRect.top - cardRect.top));
+    ctx.restore();
+
+    const sRect = sal.getBoundingClientRect();
+    ctx.font = 'italic 18px "Snell Roundhand","Dancing Script",cursive,Georgia,serif';
+    ctx.fillText(sal.textContent, pad + (sRect.left - cardRect.left), pad + (sRect.top - cardRect.top));
+
+    const bRect = body.getBoundingClientRect();
+    const maxW = bRect.width;
+    let y = pad + (bRect.top - cardRect.top);
+    const lineH = 27;
+    String(reply.message || '').split('\n').forEach((para) => {
+      const words = para.split(' ');
+      let line = '';
+      words.forEach((w) => {
+        const test = line ? `${line} ${w}` : w;
+        if (ctx.measureText(test).width > maxW && line) {
+          ctx.fillText(line, pad + (bRect.left - cardRect.left), y);
+          line = w;
+          y += lineH;
+        } else {
+          line = test;
+        }
+      });
+      ctx.fillText(line, pad + (bRect.left - cardRect.left), y);
+      y += lineH;
+    });
+
+    const sigRect = sign.getBoundingClientRect();
+    ctx.save();
+    ctx.font = 'italic 24px "Snell Roundhand","Dancing Script",cursive,Georgia,serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(sign.textContent, pad + (sigRect.right - cardRect.left), pad + (sigRect.top - cardRect.top));
+    ctx.restore();
+
+    const sealRect = sealCanvas.getBoundingClientRect();
+    ctx.drawImage(sealCanvas, pad + (sealRect.left - cardRect.left), pad + (sealRect.top - cardRect.top), sealRect.width, sealRect.height);
+
+    return new Promise((resolve) => out.toBlob(resolve, 'image/png'));
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   const bar = document.createElement('div');
-  bar.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center';
+  bar.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:center';
+
+  const saveImgBtn = document.createElement('button');
+  saveImgBtn.className = 'btn primary';
+  saveImgBtn.textContent = '⬇ Save Image';
+  saveImgBtn.onclick = async () => {
+    saveImgBtn.disabled = true;
+    const blob = await exportReplyPng();
+    saveImgBtn.disabled = false;
+    if (!blob) { toast('Could not export image'); return; }
+    const safe = (reply.sender_name || 'letter').replace(/[^a-z0-9_-]+/gi, '-').toLowerCase();
+    downloadBlob(blob, `reply-${safe}.png`);
+    toast('Image saved to Downloads!');
+  };
+
+  const shareImgBtn = document.createElement('button');
+  shareImgBtn.className = 'btn';
+  shareImgBtn.textContent = '↗ Share Image';
+  shareImgBtn.onclick = async () => {
+    shareImgBtn.disabled = true;
+    const blob = await exportReplyPng();
+    shareImgBtn.disabled = false;
+    if (!blob) { toast('Could not export image'); return; }
+    const safe = (reply.sender_name || 'letter').replace(/[^a-z0-9_-]+/gi, '-').toLowerCase();
+    const file = new File([blob], `reply-${safe}.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: `Reply from ${reply.sender_name}` });
+      } catch {}
+    } else {
+      downloadBlob(blob, `reply-${safe}.png`);
+      toast('Image downloaded (sharing unsupported here)');
+    }
+  };
+
   const saveBtn = document.createElement('button');
   saveBtn.className = 'btn green';
-  saveBtn.textContent = reply.is_saved ? 'Saved in Gallery ✓' : 'Save to Gallery';
+  saveBtn.textContent = reply.is_saved ? '★ Saved' : '☆ Save';
   saveBtn.onclick = async () => {
     const next = !reply.is_saved;
     const { error } = await supabase.from('greeting_replies').update({ is_saved: next }).eq('id', reply.id);
     if (error) toast(error.message);
     else {
       reply.is_saved = next;
-      saveBtn.textContent = next ? 'Saved in Gallery ✓' : 'Save to Gallery';
-      toast(next ? 'Saved to Gallery' : 'Removed from Gallery');
+      saveBtn.textContent = next ? '★ Saved' : '☆ Save';
+      toast(next ? 'Saved in app Gallery' : 'Removed from app Gallery');
       if (onUpdated) onUpdated();
     }
   };
@@ -442,7 +556,7 @@ async function openVintageReply(reply, greeting, userId, onUpdated) {
       loadGreetings(userId);
     }
   };
-  bar.append(saveBtn, delBtn);
+  bar.append(saveImgBtn, shareImgBtn, saveBtn, delBtn);
 
   shade.append(card, bar);
   shade.onclick = (e) => { if (e.target === shade) shade.remove(); };
