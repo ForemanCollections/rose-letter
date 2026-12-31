@@ -773,7 +773,7 @@ stage.insertBefore(bq,cv.nextSibling);
   };
   show(false);
   addEventListener('resize',()=>{if(bq.on&&still)draw(0)});
-  $('replay').addEventListener('click',()=>{if(bq.on)t0=performance.now()});
+  $('replay')?.addEventListener('click',()=>{if(bq.on)t0=performance.now()});
 
   swap.onclick=()=>{
     swapDot.remove();
