@@ -965,9 +965,9 @@ drawWaxSeal(sealCanvas,cfg.seal_initial||'S');
 
 /* ---------- reply page on the letter ---------- */
 const replyTrigger=document.createElement('button');
-replyTrigger.type='button';
-replyTrigger.textContent='Reply \u2709';
-replyTrigger.style.cssText=`display:block;margin:14px auto 0;min-height:40px;padding:9px 22px;border-radius:999px;border:1px solid ${th.letterInkColor}55;background:${th.letterInkColor}14;color:${th.letterInkColor};font:600 13px/1 system-ui,sans-serif;cursor:pointer`;
+replyTrigger.type='button';replyTrigger.setAttribute('aria-label','Reply');replyTrigger.title='Reply';
+replyTrigger.innerHTML='<svg width="26" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>';
+replyTrigger.style.cssText=`display:block;margin:8px auto 0;padding:8px 14px;border:0;background:transparent;color:${th.letterInkColor};opacity:.85;cursor:pointer;-webkit-tap-highlight-color:transparent`;
 card.appendChild(replyTrigger);
 
 const replyCard=document.createElement('div');
