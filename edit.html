@@ -156,6 +156,7 @@ input[readonly]{color:#4ee6a8;font-family:ui-monospace,Menlo,Consolas,monospace;
       <div class="share-box">
         <input id="shareUrl" type="text" readonly>
         <button id="copyShare" class="btn ghost" type="button">Copy</button>
+        <button id="downloadVideoBtn" class="btn" type="button" title="Download 4-act greeting video">⬇ Video</button>
       </div>
     </div>
     </div>
@@ -458,6 +459,16 @@ $('copyShare').onclick = async () => {
     ok = document.execCommand('copy');
   }
   toast(ok ? 'Share link copied!' : 'Select and copy the link above');
+};
+
+$('downloadVideoBtn').onclick = () => {
+  const frame = $('previewFrame');
+  if (window.innerWidth <= 900 && typeof snapSheet === 'function') snapSheet('down');
+  if (frame?.contentWindow?.startVideoDownload) {
+    frame.contentWindow.startVideoDownload();
+  } else {
+    frame.src = `${activeTemplate.viewer}?preview=1&record=1&t=${Date.now()}`;
+  }
 };
 
 function updateAudioStatus() {

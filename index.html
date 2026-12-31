@@ -206,6 +206,20 @@ function openViewerModal(url, title = 'Greeting Preview') {
   const h = document.createElement('span');
   h.style.cssText = 'font-size:13px;font-weight:600;color:#ffe3ef;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
   h.textContent = title;
+  const barActions = document.createElement('div');
+  barActions.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0';
+  const dlBtn = document.createElement('button');
+  dlBtn.className = 'btn';
+  dlBtn.style.cssText = 'min-height:30px;padding:4px 10px;font-size:12px';
+  dlBtn.textContent = '⬇ Video';
+  dlBtn.title = 'Download greeting video';
+  dlBtn.onclick = () => {
+    if (frame.contentWindow?.startVideoDownload) {
+      frame.contentWindow.startVideoDownload();
+    } else {
+      toast('Still loading preview…');
+    }
+  };
   const close = document.createElement('button');
   close.className = 'btn ghost';
   close.style.cssText = 'min-height:30px;padding:4px 10px;font-size:12px';
@@ -219,7 +233,8 @@ function openViewerModal(url, title = 'Greeting Preview') {
   addEventListener('keydown', onKey);
   close.onclick = cleanup;
   modal.onclick = (e) => { if (e.target === modal) cleanup(); };
-  bar.append(h, close);
+  barActions.append(dlBtn, close);
+  bar.append(h, barActions);
   box.append(bar, frame);
   modal.appendChild(box);
   document.body.appendChild(modal);
