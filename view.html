@@ -37,6 +37,19 @@ const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)}
 const rnd=i=>{const x=Math.sin(i*91.7+3.1)*43758.5;return x-Math.floor(x)};
 
 /* ---------- load greeting config from Supabase or preview ---------- */
+function getStoredAccessToken(){
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(k&&k.startsWith('sb-')&&k.endsWith('-auth-token')){
+        const parsed=JSON.parse(localStorage.getItem(k)||'null');
+        if(parsed?.access_token)return parsed.access_token;
+      }
+    }
+  }catch{}
+  return null;
+}
+
 async function loadGreeting(){
   const params=new URLSearchParams(location.search);
   if(params.get('preview')==='1'){
@@ -47,10 +60,17 @@ async function loadGreeting(){
   }
   const slug=params.get('g');
   if(!slug)return DEFAULT_GREETING;
+  const url=`${SUPABASE_URL}/rest/v1/greetings?slug=eq.${encodeURIComponent(slug)}&select=*&limit=1`;
+  const userToken=getStoredAccessToken();
   try{
-    const res=await fetch(`${SUPABASE_URL}/rest/v1/greetings?slug=eq.${encodeURIComponent(slug)}&select=*&limit=1`,{
-      headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`}
+    let res=await fetch(url,{
+      headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${userToken||SUPABASE_PUBLISHABLE_KEY}`}
     });
+    if(!res.ok&&userToken){
+      res=await fetch(url,{
+        headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`}
+      });
+    }
     if(!res.ok)return null;
     const rows=await res.json();
     return rows?.[0]||null;

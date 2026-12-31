@@ -362,15 +362,28 @@ function renderThemeCards() {
 }
 
 async function load() {
-  const { data, error } = await supabase
-    .from('greetings')
-    .select('*')
-    .eq('id', greetingId)
-    .eq('user_id', session.user.id)
-    .single();
+  let data, error;
+  try {
+    ({ data, error } = await supabase
+      .from('greetings')
+      .select('*')
+      .eq('id', greetingId)
+      .eq('user_id', session.user.id)
+      .single());
+  } catch (err) {
+    error = err;
+  }
   if (error || !data) {
-    toast('Greeting not found');
-    setTimeout(() => (location.href = './index.html'), 1200);
+    const notFound = error?.code === 'PGRST116' || (!error && !data);
+    if (notFound) {
+      toast('Greeting not found');
+      setTimeout(() => (location.href = './index.html'), 1200);
+    } else {
+      $('statusText').textContent = '● Load failed';
+      $('statusText').style.color = '#ff8095';
+      toast(error?.message || 'Failed to load greeting — retrying…');
+      setTimeout(() => load(), 2000);
+    }
     return;
   }
   record = data;
