@@ -442,18 +442,23 @@ for(let i=0;i<70;i++){
 stage.insertBefore(sky,cv);
 const moon=document.createElement('div');moon.style.cssText='position:absolute;right:7%;top:10%;width:32px;height:32px;border-radius:50%;box-shadow:-9px 7px 0 0 #ffe9b8;filter:drop-shadow(0 0 10px #ffc44d)';sky.appendChild(moon);
 
-if(!still){
+const animateSky=root=>{
+  if(still)return;
   const anim=(el,frames,ms,extra)=>el.animate(frames,{duration:ms,iterations:Infinity,easing:'ease-in-out',...extra});
-  sky.querySelectorAll('span').forEach((el,k)=>anim(el,[{translate:'0 12px'},{translate:'0 -14px'}],6000+rnd(k+700)*6000,{direction:'alternate',delay:-rnd(k+800)*6000}));
-  anim(moon,[{translate:'0 0'},{translate:'0 -10px'}],4500,{direction:'alternate'});
-  const glow=document.createElement('div');
+  root.querySelectorAll('span').forEach((el,k)=>anim(el,[{translate:'0 12px'},{translate:'0 -14px'}],6000+rnd(k+700)*6000,{direction:'alternate',delay:-rnd(k+800)*6000}));
+  const m=root.querySelector('[data-moon]');if(m)anim(m,[{translate:'0 0'},{translate:'0 -10px'}],4500,{direction:'alternate'});
+  const g=root.querySelector('[data-glow]');if(g)anim(g,[{opacity:.25,scale:.94},{opacity:1,scale:1.08}],2600,{direction:'alternate'});
+  const st=root.querySelector('[data-star]');if(st)anim(st,[{opacity:0,translate:'0 0',offset:0},{opacity:.9,offset:.05},{opacity:0,translate:'260px 116px',offset:.2},{opacity:0,translate:'260px 116px',offset:1}],6000,{easing:'linear'});
+};
+moon.dataset.moon='1';
+if(!still){
+  const glow=document.createElement('div');glow.dataset.glow='1';
   glow.style.cssText=`position:absolute;inset:0;background:radial-gradient(ellipse 70% 42% at 50% 38%,${th.glowColor}38,transparent 70%)`;
   sky.prepend(glow);
-  anim(glow,[{opacity:.2,scale:.94},{opacity:1,scale:1.08}],2600,{direction:'alternate'});
-  const star=document.createElement('div');
+  const star=document.createElement('div');star.dataset.star='1';
   star.style.cssText='position:absolute;left:5%;top:14%;width:90px;height:2px;opacity:0;rotate:24deg;background:linear-gradient(90deg,transparent,#fff)';
   sky.appendChild(star);
-  anim(star,[{opacity:0,translate:'0 0',offset:0},{opacity:.9,offset:.05},{opacity:0,translate:'260px 116px',offset:.2},{opacity:0,translate:'260px 116px',offset:1}],6000,{easing:'linear'});
+  animateSky(sky);
 }
 
 /* ---------- unified Audio (streaming music + Web Audio heartbeat) ---------- */
@@ -527,13 +532,23 @@ document.addEventListener('visibilitychange',()=>{
 
 /* ---------- opening cover ---------- */
 const cover=document.createElement('button');
-cover.style.cssText=`position:fixed;inset:0;z-index:5;width:100%;border:0;border-radius:0;background:radial-gradient(ellipse 65% 36% at 50% 38%,${th.glowColor}33,transparent),${th.bgColor};color:${th.loveTextColor};font:500 16px/2 system-ui,-apple-system,sans-serif;cursor:pointer`;
+cover.style.cssText=`position:fixed;inset:0;z-index:5;width:100%;border:0;border-radius:0;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse 65% 36% at 50% 38%,${th.glowColor}33,transparent),${th.bgColor};color:${th.loveTextColor};font:500 15px/1.6 system-ui,-apple-system,sans-serif;cursor:pointer;transition:opacity .45s ease`;
 const coverSpan=document.createElement('span');
-coverSpan.style.cssText='position:relative;animation:twinkle 2.6s ease-in-out infinite';
+coverSpan.style.cssText=`position:relative;z-index:1;padding:11px 24px;border-radius:999px;background:rgba(16,10,16,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid ${th.accentColor}55;box-shadow:0 0 24px ${th.glowColor}44;animation:twinkle 2.6s ease-in-out infinite`;
 coverSpan.textContent=th.coverPrompt||'Tap to continue';
 cover.appendChild(coverSpan);
-cover.prepend(sky.cloneNode(true));
-cover.onclick=()=>{entered=true;bottomBar.style.opacity='1';bottomBar.style.visibility='visible';toggleMusic(true);cover.remove();start=performance.now();begin();redraw();envPopped=false;setUnread(true);cv.focus()};
+const coverSky=sky.cloneNode(true);
+cover.prepend(coverSky);
+animateSky(coverSky);
+cover.onclick=()=>{
+  if(cover.dataset.leaving)return;
+  cover.dataset.leaving='1';
+  entered=true;bottomBar.style.opacity='1';bottomBar.style.visibility='visible';
+  toggleMusic(true);
+  start=performance.now();begin();redraw();envPopped=false;setUnread(true);cv.focus();
+  cover.style.opacity='0';cover.style.pointerEvents='none';
+  setTimeout(()=>cover.remove(),still?0:450);
+};
 document.body.appendChild(cover);
 
 /* ---------- stage interaction ---------- */
@@ -558,7 +573,7 @@ begin();
 const isPreview=new URLSearchParams(location.search).get('preview')==='1';
 const rawPhotos=Array.isArray(cfg.photos)?cfg.photos.filter(p=>p&&p.path):[];
 const realPhotos=rawPhotos.map(p=>({src:getMediaUrl(p.path),note:p.note||'',focus:p.focus||'50% 45%'})).filter(p=>p.src);
-realPhotos.forEach(p=>{const im=new Image();im.src=p.src});
+realPhotos.forEach(p=>{const im=new Image();im.crossOrigin='anonymous';im.src=p.src});
 
 function makePlaceholderSvg(num){
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1a0710"/><stop offset="100%" stop-color="#0a0408"/></linearGradient></defs><rect width="300" height="400" fill="url(#g)"/><rect x="14" y="14" width="272" height="372" rx="14" fill="none" stroke="${th.accentColor}" stroke-opacity=".45" stroke-dasharray="8 6" stroke-width="2"/><text x="150" y="185" text-anchor="middle" fill="${th.accentColor}" font-family="system-ui,sans-serif" font-size="26" font-weight="700">Image ${num}</text><text x="150" y="218" text-anchor="middle" fill="#9aa8a4" font-family="system-ui,sans-serif" font-size="14">Preview Position</text></svg>`;
@@ -1218,31 +1233,54 @@ function startVideoDownload(){
   const cancelBtn=document.createElement('button');cancelBtn.className='pill';cancelBtn.textContent='Cancel';cancelBtn.style.cssText='align-self:center;margin-top:4px';
   box.append(titleEl,actEl,barWrap,cancelBtn);overlay.appendChild(box);document.body.appendChild(overlay);
 
-  const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m))||'';
-  const stream=rc.captureStream(30);
-  const recorder=mime?new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3_500_000}):new MediaRecorder(stream);
+  const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(m=>{try{return MediaRecorder.isTypeSupported(m)}catch{return false}})||'';
+  let stream,recorder;
+  try{
+    stream=rc.captureStream(30);
+    recorder=mime?new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3_000_000}):new MediaRecorder(stream);
+  }catch{
+    try{recorder=new MediaRecorder(stream)}catch(err){overlay.remove();isRecording=false;alert('Could not start video recording: '+(err?.message||'unsupported'));return}
+  }
   const chunks=[];
   recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
 
-  let cancelled=false,rafId=0,actTimers=[];
+  let cancelled=false,rafId=0,actTimers=[],blobUrl=null;
   const cleanup=()=>{
     cancelled=true;
     cancelAnimationFrame(rafId);
     actTimers.forEach(clearTimeout);
     overlay.remove();
+    if(blobUrl){setTimeout(()=>URL.revokeObjectURL(blobUrl),15000);blobUrl=null}
     isRecording=false;
   };
-  cancelBtn.onclick=()=>{cleanup();if(recorder.state!=='inactive')recorder.stop()};
+  cancelBtn.onclick=()=>{cleanup();if(recorder.state!=='inactive')try{recorder.stop()}catch{}};
   recorder.onstop=()=>{
     if(cancelled)return;
+    cancelAnimationFrame(rafId);
+    actTimers.forEach(clearTimeout);
     const blob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});
     const ext=(recorder.mimeType||'').includes('mp4')?'mp4':'webm';
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    a.href=url;a.download=`${(cfg.slug||'greeting')}-2027.${ext}`;
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),4000);
-    cleanup();
+    const filename=`${(cfg.slug||'greeting')}-2027.${ext}`;
+    blobUrl=URL.createObjectURL(blob);
+    try{
+      const doc=(window.top&&window.top!==window&&window.top.document)?window.top.document:document;
+      const a=doc.createElement('a');
+      a.href=blobUrl;a.download=filename;
+      doc.body.appendChild(a);a.click();a.remove();
+    }catch{}
+    titleEl.textContent='Video Ready! \u2713';
+    actEl.textContent=`Saved ${filename} (${(blob.size/1024/1024).toFixed(1)} MB)`;
+    barFill.style.width='100%';
+    cancelBtn.textContent='Close';
+    if(!box.querySelector('[data-save-video]')){
+      const dl=document.createElement('a');
+      dl.setAttribute('data-save-video','1');
+      dl.href=blobUrl;dl.download=filename;
+      dl.className='pill';
+      dl.style.cssText=`justify-content:center;text-decoration:none;background:${th.accentColor}26;color:${th.loveTextColor};border-color:${th.accentColor}`;
+      dl.textContent='\u2B07 Save Video';
+      box.insertBefore(dl,cancelBtn);
+    }
   };
 
   /* reset to Act 1: Rose grows */
@@ -1357,8 +1395,8 @@ function startVideoDownload(){
     rafId=requestAnimationFrame(drawFrame);
   };
 
+  drawFrame();
   recorder.start(200);
-  rafId=requestAnimationFrame(drawFrame);
 }
 window.startVideoDownload=startVideoDownload;
 if(new URLSearchParams(location.search).get('record')==='1'){
