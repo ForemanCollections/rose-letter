@@ -829,7 +829,7 @@ const setUnread=on=>{envDot.style.display=on?'block':'none';env.setAttribute('ar
 setUnread(true);let envPopped=false;
 
 const shade=document.createElement('div');
-shade.style.cssText=`position:fixed;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse 80% 55% at 50% 45%,${th.glowColor}38,transparent 75%),rgba(3,3,4,.78);opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s`;
+shade.style.cssText=`position:fixed;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;overflow-y:auto;padding:24px;background:radial-gradient(ellipse 80% 55% at 50% 45%,${th.glowColor}38,transparent 75%),rgba(3,3,4,.78);opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s`;
 
 const card=document.createElement('div');
 card.setAttribute('role','dialog');card.setAttribute('aria-label','Letter');
@@ -942,7 +942,7 @@ drawWaxSeal(sealCanvas,cfg.seal_initial||'S');
 const replyTrigger=document.createElement('button');
 replyTrigger.type='button';
 replyTrigger.textContent='Reply \u2709';
-replyTrigger.style.cssText=`display:${(!isPreview&&cfg.id)?'block':'none'};margin:14px auto 0;min-height:40px;padding:9px 22px;border-radius:999px;border:1px solid ${th.letterInkColor}55;background:${th.letterInkColor}14;color:${th.letterInkColor};font:600 13px/1 system-ui,sans-serif;cursor:pointer`;
+replyTrigger.style.cssText=`display:block;margin:14px auto 0;min-height:40px;padding:9px 22px;border-radius:999px;border:1px solid ${th.letterInkColor}55;background:${th.letterInkColor}14;color:${th.letterInkColor};font:600 13px/1 system-ui,sans-serif;cursor:pointer`;
 card.appendChild(replyTrigger);
 
 const replyCard=document.createElement('div');
@@ -1008,9 +1008,9 @@ const getRecentTimes=()=>{
   }catch{return []}
 };
 function updateReplyLimitUI(){
-  if(!cfg.id||new URLSearchParams(location.search).get('preview')==='1'){
-    replyLimitInfo.textContent='Demo / preview mode — open a published link to send replies';
-    replySendBtn.disabled=true;replySendBtn.style.opacity='.45';
+  if(!cfg.id||isPreview){
+    replyLimitInfo.textContent='Demo / preview mode — reply animates locally';
+    replySendBtn.disabled=false;replySendBtn.style.opacity='1';
     return;
   }
   const times=getRecentTimes();
@@ -1045,13 +1045,15 @@ replyBackBtn.onclick=e=>{e.stopPropagation();showReplyPage(false)};
 
 replySendBtn.onclick=async e=>{
   e.stopPropagation();
-  if(!cfg.id||new URLSearchParams(location.search).get('preview')==='1'){
-    replyLimitInfo.textContent='Demo / preview mode — open a published link to send replies';
-    return;
-  }
   const msg=replyMsg.value.trim(),name=replyName.value.trim();
   if(!msg){replyLimitInfo.textContent='Please write a reply message';return}
   if(!name){replyLimitInfo.textContent='Please enter your first & last name';return}
+  if(!cfg.id||isPreview){
+    replyMsg.value='';
+    replyLimitInfo.textContent='Demo reply sealed! \u2661';
+    playReplySentAnimation('Your wish is sealed \u2661\uFE0E');
+    return;
+  }
   if(getRecentTimes().length>=3){updateReplyLimitUI();return}
   replySendBtn.disabled=true;replySendBtn.textContent='Sending…';
   let errMsg=null;
@@ -1127,10 +1129,11 @@ function playReplySentAnimation(text){
     .finished.then(()=>{if(sentFlight!==env3)return;env3.remove();sentFlight=null;showConfirm()},()=>{});
 }
 
+const fitLetter=()=>{if(card.offsetHeight)card.style.scale=Math.min(1,(innerHeight-28)/card.offsetHeight)};
 const openLetter=on=>{
   shade.style.opacity=on?1:0;shade.style.visibility=on?'visible':'hidden';
   if(on){
-    showReplyPage(false);closeBtn.focus();
+    showReplyPage(false);fitLetter();closeBtn.focus();
     if(!still){
       [pSal,pBody,pSign,sealWrap].forEach((el,k)=>el.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:700,delay:300+k*650,fill:'backwards'}));
       swirl.animate([{strokeDasharray:'1',strokeDashoffset:1},{strokeDasharray:'1',strokeDashoffset:0}],{duration:1100,delay:2300,fill:'backwards'});
@@ -1140,7 +1143,7 @@ const openLetter=on=>{
 };
 env.onclick=()=>{setUnread(false);openLetter(true)};
 shade.onclick=e=>{if(e.target===shade||e.target===closeBtn||e.target===replyCloseBtn)openLetter(false)};
-addEventListener('resize',paintPaper);
+addEventListener('resize',()=>{paintPaper();fitLetter()});
 addEventListener('keydown',e=>{
   if(view.style.display!=='none'){
     if(e.key==='Escape')view.style.display='none';
