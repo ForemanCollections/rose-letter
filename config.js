@@ -2,7 +2,7 @@ export const APP_VERSION = '2027.2';
 export const SUPABASE_URL = 'https://lxecssvcoovsrfkcsegx.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_DdqX9vNMmVVDzmTRE9-vDw_nUf8JOcv';
 export const MEDIA_BUCKET = 'greeting-media';
-export const DEFAULT_AUDIO_URL = './default-audio.mp3';
+export const DEFAULT_AUDIO_URL = '/default-audio.mp3';
 
 export function clearStaleCache() {
   try {

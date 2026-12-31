@@ -28,7 +28,7 @@ canvas.gl{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 
   </div>
 </main>
 <script type="module">
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, getMediaUrl, hexToRgb01, DEFAULT_GREETING, DEFAULT_THEME, DEFAULT_AUDIO_URL } from './config.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, getMediaUrl, hexToRgb01, DEFAULT_GREETING, DEFAULT_THEME, DEFAULT_AUDIO_URL } from '/config.js';
 
 const $=id=>document.getElementById(id),cv=$('c'),stage=$('stage');
 const gl=cv.getContext('webgl',{antialias:true,alpha:true,premultipliedAlpha:true});
@@ -79,7 +79,7 @@ async function loadGreeting(){
 
 const cfg=await loadGreeting();
 if(!cfg){
-  document.body.innerHTML='<div style="display:grid;place-items:center;height:100%;padding:24px;text-align:center;color:#ffe3ef"><div><h2 style="margin-bottom:10px;color:#ff8fbd">Greeting not found</h2><p style="font-size:13px;color:#aab5b2;margin-bottom:18px">This link may be private, unpublished, or removed.</p><a href="./index.html" style="color:#4ee6a8">Create your own greeting →</a></div></div>';
+  document.body.innerHTML='<div style="display:grid;place-items:center;height:100%;padding:24px;text-align:center;color:#ffe3ef"><div><h2 style="margin-bottom:10px;color:#ff8fbd">Greeting not found</h2><p style="font-size:13px;color:#aab5b2;margin-bottom:18px">This link may be private, unpublished, or removed.</p><a href="/index.html" style="color:#4ee6a8">Create your own greeting →</a></div></div>';
   throw new Error('Greeting not found');
 }
 
@@ -533,7 +533,7 @@ coverSpan.style.cssText='position:relative;animation:twinkle 2.6s ease-in-out in
 coverSpan.textContent=th.coverPrompt||'Tap to continue';
 cover.appendChild(coverSpan);
 cover.prepend(sky.cloneNode(true));
-cover.onclick=()=>{entered=true;toggleMusic(true);cover.remove();start=performance.now();begin();redraw();envPopped=false;setUnread(true);cv.focus()};
+cover.onclick=()=>{entered=true;bottomBar.style.opacity='1';bottomBar.style.visibility='visible';toggleMusic(true);cover.remove();start=performance.now();begin();redraw();envPopped=false;setUnread(true);cv.focus()};
 document.body.appendChild(cover);
 
 /* ---------- stage interaction ---------- */
