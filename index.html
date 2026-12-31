@@ -128,11 +128,17 @@ $('googleLogin').onclick = signInWithGoogle;
 let currentUserId = null;
 let loadSeq = 0;
 
+function closeUserModals() {
+  document.querySelectorAll('[data-user-modal]').forEach((el) => el.remove());
+}
+
 async function render(session) {
   const nav = $('navAuth');
   if (!session) {
     currentUserId = null;
     loadSeq++;
+    closeUserModals();
+    try { localStorage.removeItem('greeting_preview'); } catch {}
     $('landing').style.display = 'block';
     $('dashboard').style.display = 'none';
     nav.innerHTML = '';
@@ -140,6 +146,10 @@ async function render(session) {
   }
 
   const isSameUser = currentUserId === session.user.id;
+  if (!isSameUser) {
+    closeUserModals();
+    try { localStorage.removeItem('greeting_preview'); } catch {}
+  }
   currentUserId = session.user.id;
 
   $('landing').style.display = 'none';
@@ -408,7 +418,8 @@ async function openVintageReply(reply, greeting, userId, onUpdated) {
     const { error } = await supabase
       .from('greeting_replies')
       .update({ read_at: nowIso })
-      .eq('id', reply.id);
+      .eq('id', reply.id)
+      .eq('greeting_id', greeting.id);
     if (!error) {
       reply.read_at = nowIso;
       if (onUpdated) onUpdated();
@@ -416,6 +427,7 @@ async function openVintageReply(reply, greeting, userId, onUpdated) {
   }
 
   const shade = document.createElement('div');
+  shade.dataset.userModal = '1';
   shade.style.cssText = 'position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:rgba(3,3,4,.84);backdrop-filter:blur(8px)';
 
   const card = document.createElement('div');
@@ -573,7 +585,11 @@ async function openVintageReply(reply, greeting, userId, onUpdated) {
   delBtn.className = 'btn danger';
   delBtn.textContent = 'Delete';
   delBtn.onclick = async () => {
-    const { error } = await supabase.from('greeting_replies').delete().eq('id', reply.id);
+    const { error } = await supabase
+      .from('greeting_replies')
+      .delete()
+      .eq('id', reply.id)
+      .eq('greeting_id', greeting.id);
     if (error) toast(error.message);
     else {
       toast('Reply deleted');
@@ -591,6 +607,7 @@ async function openVintageReply(reply, greeting, userId, onUpdated) {
 
 function openRepliesModal(greeting, replies, userId) {
   const modal = document.createElement('div');
+  modal.dataset.userModal = '1';
   modal.style.cssText = 'position:fixed;inset:0;z-index:30;background:rgba(3,3,4,.84);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px';
   const box = document.createElement('div');
   box.style.cssText = 'width:100%;max-width:460px;max-height:82dvh;overflow-y:auto;background:#0b0d0e;border:1px solid #26302d;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px';

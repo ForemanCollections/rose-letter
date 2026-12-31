@@ -190,6 +190,14 @@ if (!greetingId) location.href = './index.html';
 const { data: { session } } = await supabase.auth.getSession();
 if (!session) location.href = './index.html';
 
+supabase.auth.onAuthStateChange((_event, nextSession) => {
+  if (!nextSession || nextSession.user.id !== session.user.id) {
+    try { localStorage.removeItem('greeting_preview'); } catch {}
+    isDirty = false;
+    location.href = './index.html';
+  }
+});
+
 let record = null;
 let activeTemplate = getTemplate('rose-heart');
 let photos = [];
@@ -600,6 +608,7 @@ function collectPayload() {
 function refreshPreview() {
   localStorage.setItem('greeting_preview', JSON.stringify({
     ...collectPayload(),
+    user_id: session.user.id,
     previewPlaceholders: $('previewPlaceholders').checked,
   }));
   $('previewFrame').src = `${activeTemplate.viewer}?preview=1&t=${Date.now()}`;

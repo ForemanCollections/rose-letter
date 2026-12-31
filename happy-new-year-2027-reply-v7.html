@@ -1004,15 +1004,65 @@ addEventListener('resize',fitCards);fitCards();
   const box=document.createElement('div');
   box.style.cssText='position:fixed;inset:0;z-index:8;display:none;overflow:auto;padding:24px;background:rgba(3,3,4,.88)';
   const field='display:block;width:100%;box-sizing:border-box;margin-top:12px;padding:10px;border:0;border-bottom:1px solid #8c0f3c;background:rgba(255,255,255,.35);color:#4d0f24;font:italic 18px/1.6 Georgia,serif';
-  box.innerHTML=`<div role="dialog" aria-label="Your reply" style="position:relative;max-width:330px;margin:auto;padding:46px 26px 26px;border-radius:6px;color:#4d0f24;background:radial-gradient(ellipse at center,#f6e6c6 45%,#d2ad77);box-shadow:inset 0 0 26px rgba(90,40,8,.7),0 8px 24px #000;font:italic 19px/1.6 Georgia,serif"><button data-x aria-label="Close the reply" style="position:absolute;top:6px;right:8px;border:0;background:transparent;color:#6e0a2e;font-size:20px;padding:8px 12px">\u2715</button><div>Dear Surya,</div><textarea aria-label="Your message" rows="5" maxlength="280" placeholder="Write your wish here..." style="${field};resize:none"></textarea><div data-count style="text-align:right;font:400 11px/1.4 ui-monospace,Menlo,monospace;color:rgba(110,10,46,.65);margin-top:4px">0 / 280</div><input aria-label="Your name" maxlength="30" placeholder="Your name" style="${field}"><button data-send style="${btn};display:block;margin:18px auto 0">Send \u2665\uFE0E</button><div data-note role="status" style="margin-top:10px;text-align:center;font-size:15px"></div></div>`;
+  box.innerHTML=`<div role="dialog" aria-label="Your reply" style="position:relative;max-width:330px;margin:auto;padding:46px 26px 26px;border-radius:6px;color:#4d0f24;background:radial-gradient(ellipse at center,#f6e6c6 45%,#d2ad77);box-shadow:inset 0 0 26px rgba(90,40,8,.7),0 8px 24px #000;font:italic 19px/1.6 Georgia,serif"><button data-x aria-label="Close the reply" style="position:absolute;top:6px;right:8px;border:0;background:transparent;color:#6e0a2e;font-size:20px;padding:8px 12px">\u2715</button><div data-to>Dear Surya,</div><textarea aria-label="Your message" rows="5" maxlength="280" placeholder="Write your wish here..." style="${field};resize:none"></textarea><div data-count style="text-align:right;font:400 11px/1.4 ui-monospace,Menlo,monospace;color:rgba(110,10,46,.65);margin-top:4px">0 / 280</div><input aria-label="Your name" maxlength="30" placeholder="Your name" style="${field}"><button data-send style="${btn};display:block;margin:18px auto 0">Send \u2665\uFE0E</button><div data-note role="status" style="margin-top:10px;text-align:center;font-size:15px"></div></div>`;
   document.body.appendChild(box);
-  const q=sel=>box.querySelector(sel),msg=q('textarea'),who=q('input'),note=q('[data-note]'),cnt=q('[data-count]');
+  const q=sel=>box.querySelector(sel),msg=q('textarea'),who=q('input'),note=q('[data-note]'),cnt=q('[data-count]'),sendBtn=q('[data-send]'),toEl=q('[data-to]');
   const updateCount=()=>{cnt.textContent=`${msg.value.length} / 280`};
   msg.addEventListener('input',updateCount);
   const empty=()=>{if(msg.value.trim())return false;note.textContent='Write a few words first \u2661';msg.focus();return true};
-  open.addEventListener('click',e=>{e.stopPropagation();note.textContent='';updateCount();box.style.display='block'});
+
+  /* Supabase greeting_replies persistence when ?id= or ?g= is present */
+  const SB_URL='https://lxecssvcoovsrfkcsegx.supabase.co';
+  const SB_KEY='sb_publishable_DdqX9vNMmVVDzmTRE9-vDw_nUf8JOcv';
+  const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const getDeviceId=()=>{let id=localStorage.getItem('rose_device_id');if(!id){id=crypto.randomUUID();localStorage.setItem('rose_device_id',id)}return id};
+  const getLastInitial=n=>{const p=String(n||'').trim().split(/\s+/).filter(Boolean);return((p.length?p[p.length-1][0]:'')||'S').toUpperCase()};
+  const THREE_HOURS=3*60*60*1000;
+  const limitKey=()=>`rose_reply_times_${resolvedGreetingId||'local'}`;
+  const getRecentTimes=()=>{try{const now=Date.now(),list=JSON.parse(localStorage.getItem(limitKey())||'[]').filter(t=>now-t<THREE_HOURS);localStorage.setItem(limitKey(),JSON.stringify(list));return list}catch{return []}};
+  let resolvedGreetingId=null,hasTargetParam=false,lookupFailed=false;
+  const setRecipient=name=>{if(name&&toEl)toEl.textContent=`Dear ${name},`};
+  (async()=>{
+    const sp=new URLSearchParams(location.search),gid=sp.get('id'),slug=sp.get('g');
+    if(!gid&&!slug)return;
+    hasTargetParam=true;
+    if(gid&&!UUID_RE.test(gid)){lookupFailed=true;return}
+    const query=gid?`id=eq.${encodeURIComponent(gid)}`:`slug=eq.${encodeURIComponent(slug)}`;
+    try{
+      const r=await fetch(`${SB_URL}/rest/v1/greetings?${query}&select=id,sender_name&limit=1`,{headers:{apikey:SB_KEY,Authorization:`Bearer ${SB_KEY}`}});
+      if(r.ok){
+        const rows=await r.json();
+        if(rows?.[0]?.id){resolvedGreetingId=rows[0].id;setRecipient(rows[0].sender_name)}
+        else lookupFailed=true;
+      }else lookupFailed=true;
+    }catch{lookupFailed=true}
+  })();
+
+  open.addEventListener('click',e=>{e.stopPropagation();note.textContent=lookupFailed?'Greeting not found or unavailable':'';updateCount();box.style.display='block'});
   q('[data-x]').onclick=()=>box.style.display='none';
-  q('[data-send]').onclick=()=>{if(!empty())box.sent('Your wish is sealed \u2661\uFE0E')};
+  sendBtn.onclick=async()=>{
+    if(empty())return;
+    if(lookupFailed||(hasTargetParam&&!resolvedGreetingId)){note.textContent='Greeting not found or unavailable';return}
+    const text=msg.value.trim(),sender=who.value.trim()||'Anonymous';
+    if(!resolvedGreetingId){box.sent('Your wish is sealed \u2661\uFE0E');return}
+    if(getRecentTimes().length>=3){note.textContent='Reply limit reached (3 every 3 hours)';return}
+    sendBtn.disabled=true;sendBtn.style.opacity='.45';note.textContent='Sending\u2026';
+    try{
+      const res=await fetch(`${SB_URL}/rest/v1/greeting_replies`,{
+        method:'POST',
+        headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:`Bearer ${SB_KEY}`,Prefer:'return=minimal'},
+        body:JSON.stringify({greeting_id:resolvedGreetingId,device_id:getDeviceId(),sender_name:sender,seal_initial:getLastInitial(sender),message:text})
+      });
+      if(!res.ok){const j=await res.json().catch(()=>({}));note.textContent=j.message||'Could not send reply';return}
+      const times=getRecentTimes();times.push(Date.now());localStorage.setItem(limitKey(),JSON.stringify(times));
+      note.textContent='';
+      box.sent('Your wish is sealed \u2661\uFE0E');
+    }catch{
+      note.textContent='Network error \u2014 please try again';
+    }finally{
+      sendBtn.disabled=false;sendBtn.style.opacity='1';
+    }
+  };
   env.addEventListener('click',()=>card.style.scale=Math.min(1,(innerHeight-24)/card.offsetHeight));
 })();
 
