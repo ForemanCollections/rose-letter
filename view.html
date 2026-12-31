@@ -16,6 +16,7 @@ canvas.gl{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 
 #love{position:absolute;left:20px;right:20px;top:calc(26px + env(safe-area-inset-top));z-index:1;text-align:center;pointer-events:none;font-family:var(--love-font);font-weight:700;font-size:var(--love-size);line-height:1.5;color:var(--love-color);text-shadow:0 0 6px var(--accent),0 0 18px var(--glow),0 0 32px var(--glow);animation:beat 2.4s ease-in-out infinite}
 #love:not(:empty)::after{content:var(--sub-symbol);display:block;margin-top:6px;font-size:13px;font-weight:400;letter-spacing:.25em;color:var(--accent)}
 @keyframes twinkle{0%,100%{opacity:.1}50%{opacity:.85}}
+@keyframes coverPulse{0%,100%{opacity:.68;transform:scale(.98)}50%{opacity:1;transform:scale(1.03)}}
 @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -538,12 +539,14 @@ document.addEventListener('visibilitychange',()=>{
 
 /* ---------- opening cover ---------- */
 const cover=document.createElement('button');
-cover.style.cssText=`position:fixed;inset:0;z-index:5;width:100%;border:0;border-radius:0;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse 65% 36% at 50% 38%,${th.glowColor}33,transparent),${th.bgColor};color:${th.loveTextColor};font:500 15px/1.6 system-ui,-apple-system,sans-serif;cursor:pointer;transition:opacity .45s ease`;
+cover.type='button';
+cover.style.cssText=`position:fixed;inset:0;z-index:5;width:100%;height:100%;border:0;border-radius:0;appearance:none;-webkit-appearance:none;touch-action:manipulation;user-select:none;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse 65% 36% at 50% 38%,${th.glowColor}33,transparent),${th.bgColor};color:${th.loveTextColor};font:500 15px/1.6 system-ui,-apple-system,sans-serif;cursor:pointer;transition:opacity .45s ease`;
 const coverSpan=document.createElement('span');
-coverSpan.style.cssText=`position:relative;z-index:1;padding:11px 24px;border-radius:999px;background:rgba(16,10,16,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid ${th.accentColor}55;box-shadow:0 0 24px ${th.glowColor}44;animation:twinkle 2.6s ease-in-out infinite`;
+coverSpan.style.cssText=`position:relative;z-index:1;pointer-events:none;padding:11px 24px;border-radius:999px;background:rgba(16,10,16,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid ${th.accentColor}55;box-shadow:0 0 24px ${th.glowColor}44;animation:coverPulse 2.4s ease-in-out infinite`;
 coverSpan.textContent=th.coverPrompt||'Tap to continue';
 cover.appendChild(coverSpan);
 const coverSky=sky.cloneNode(true);
+coverSky.style.pointerEvents='none';
 cover.prepend(coverSky);
 animateSky(coverSky);
 cover.onclick=()=>{
