@@ -659,15 +659,6 @@ if(photoList.length>0){
       if(!still)c.card.animate([{clipPath:'inset(0 0 100% 0)',filter:'brightness(2.2)'},{clipPath:'inset(0 0 0 0)',filter:'none'}],{duration:1000,easing:'steps(16)'});
     });
   },200);
-
-  if(realPhotos.length>0){
-    const galleryBtn=document.createElement('button');
-    galleryBtn.className='pill';
-    galleryBtn.textContent=`Photos (${realPhotos.length})`;
-    galleryBtn.style.cssText='height:38px;min-height:38px;padding:0 13px;background:rgba(16,10,16,.72)';
-    galleryBtn.onclick=()=>showModal(0);
-    bottomBar.appendChild(galleryBtn);
-  }
 }
 
 const fitCards=()=>{
@@ -685,6 +676,15 @@ const bottomBar=document.createElement('div');
 bottomBar.style.cssText='position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 20px);opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s';
 stage.appendChild(bottomBar);
 ['pointerdown','pointerup'].forEach(n=>bottomBar.addEventListener(n,e=>e.stopPropagation()));
+
+if(realPhotos.length>0){
+  const galleryBtn=document.createElement('button');
+  galleryBtn.className='pill';
+  galleryBtn.textContent=`Photos (${realPhotos.length})`;
+  galleryBtn.style.cssText='height:38px;min-height:38px;padding:0 13px;background:rgba(16,10,16,.72);order:3';
+  galleryBtn.onclick=()=>showModal(0);
+  bottomBar.appendChild(galleryBtn);
+}
 
 const musicBtn=document.createElement('button');
 musicBtn.type='button';musicBtn.setAttribute('aria-label','Toggle music');musicBtn.setAttribute('aria-pressed','false');
