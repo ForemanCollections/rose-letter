@@ -211,7 +211,7 @@ window.addEventListener('beforeunload', (e) => {
 });
 document.querySelector('a[href="./index.html"]').addEventListener('click', (e) => {
   if (!isDirty) {
-    localStorage.removeItem('greeting_preview');
+    try { localStorage.removeItem('greeting_preview'); } catch {}
     return;
   }
   e.preventDefault();
@@ -230,7 +230,7 @@ document.querySelector('a[href="./index.html"]').addEventListener('click', (e) =
   box.querySelector('[data-stay]').onclick = close;
   box.querySelector('[data-leave]').onclick = () => {
     isDirty = false;
-    localStorage.removeItem('greeting_preview');
+    try { localStorage.removeItem('greeting_preview'); } catch {}
     location.href = './index.html';
   };
   modal.onclick = (ev) => { if (ev.target === modal) close(); };

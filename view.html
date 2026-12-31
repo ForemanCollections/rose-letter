@@ -838,9 +838,9 @@ setInterval(()=>{
 },20);
 
 /* ---------- vintage letter + wax seal ---------- */
-const env=document.createElement('button');env.setAttribute('aria-label','Open the letter, 1 unread');
-env.style.cssText=`position:relative;background:rgba(16,10,16,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid ${th.accentColor}55;border-radius:999px;height:38px;padding:0 13px;display:inline-flex;align-items:center;gap:6px;color:${th.accentColor};box-shadow:0 4px 16px rgba(0,0,0,.45);outline:none;-webkit-tap-highlight-color:transparent;cursor:pointer;white-space:nowrap;order:1`;
-env.innerHTML='<svg width="17" height="13" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M2 2h20v14H2zM2 3l10 8 10-8"/></svg><span style="font:600 12px/1 system-ui,sans-serif">Letter</span>';
+const env=document.createElement('button');env.setAttribute('aria-label','Open the letter, 1 unread');env.title='Letter';
+env.style.cssText=`position:relative;background:rgba(16,10,16,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid ${th.accentColor}55;border-radius:999px;width:38px;height:38px;padding:0;display:grid;place-items:center;color:${th.accentColor};box-shadow:0 4px 16px rgba(0,0,0,.45);outline:none;-webkit-tap-highlight-color:transparent;cursor:pointer;order:1`;
+env.innerHTML='<svg width="17" height="13" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M2 2h20v14H2zM2 3l10 8 10-8"/></svg>';
 bottomBar.appendChild(env);
 ['pointerdown','pointerup'].forEach(n=>env.addEventListener(n,e=>e.stopPropagation()));
 env.addEventListener('pointerup',()=>{if(!playing)toggleMusic(true)});
@@ -974,7 +974,7 @@ replyCard.style.cssText=`display:none;position:relative;isolation:isolate;width:
 
 const replyBackBtn=document.createElement('button');
 replyBackBtn.type='button';replyBackBtn.textContent='← Letter';
-replyBackBtn.style.cssText=`position:absolute;top:12px;left:14px;background:transparent;border:0;color:${th.letterInkColor};font:600 13px/1 system-ui,sans-serif;padding:8px;cursor:pointer`;
+replyBackBtn.style.cssText=`position:absolute;top:12px;left:14px;z-index:2;background:transparent;border:0;color:${th.letterInkColor};font:600 13px/1 system-ui,sans-serif;padding:8px;cursor:pointer`;
 
 const replyCloseBtn=document.createElement('button');
 replyCloseBtn.type='button';replyCloseBtn.setAttribute('aria-label','Close reply');replyCloseBtn.textContent='\u2715';
@@ -1061,6 +1061,7 @@ const showReplyPage=on=>{
     replyMsg.focus();
   }else{
     paintPaperTo(card,paperCanvas);
+    fitLetter();
   }
 };
 replyTrigger.onclick=e=>{e.stopPropagation();showReplyPage(true)};
