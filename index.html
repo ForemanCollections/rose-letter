@@ -541,10 +541,17 @@ async function openVintageReply(reply, greeting, userId, onUpdated) {
   const card = document.createElement('div');
   card.style.cssText = 'position:relative;isolation:isolate;width:100%;max-width:330px;padding:48px 32px 30px;color:#4d0f24;font:italic 18px/1.7 "Snell Roundhand","Dancing Script",cursive,Georgia,serif';
 
+  const closeShade = () => {
+    removeEventListener('keydown', onShadeKey);
+    shade.remove();
+  };
+  const onShadeKey = (e) => { if (e.key === 'Escape') closeShade(); };
+  addEventListener('keydown', onShadeKey);
+
   const closeBtn = document.createElement('button');
   closeBtn.textContent = '\u2715';
   closeBtn.style.cssText = 'position:absolute;top:12px;right:14px;background:transparent;border:0;color:#4d0f24;font-size:18px;padding:6px 10px;cursor:pointer';
-  closeBtn.onclick = () => shade.remove();
+  closeBtn.onclick = closeShade;
 
   const dateEl = document.createElement('div');
   dateEl.textContent = `\u2022  ${new Date(reply.created_at).toLocaleDateString()}  \u2022`;
@@ -708,7 +715,7 @@ async function openVintageReply(reply, greeting, userId, onUpdated) {
   bar.append(saveImgBtn, shareImgBtn, delBtn);
 
   shade.append(card, bar);
-  shade.onclick = (e) => { if (e.target === shade) shade.remove(); };
+  shade.onclick = (e) => { if (e.target === shade) closeShade(); };
   document.body.appendChild(shade);
   requestAnimationFrame(() => drawVintageCard(card, paperCanvas, sealCanvas, reply.seal_initial));
 }
@@ -725,10 +732,21 @@ function openRepliesModal(greeting, replies, userId) {
   const h = document.createElement('h3');
   h.style.cssText = 'font-size:16px;color:#ffe3ef';
   h.textContent = `Notifications · "${greeting.title}"`;
+  const closeModal = () => {
+    removeEventListener('keydown', onModalKey);
+    modal.remove();
+    loadGreetings(userId);
+  };
+  const onModalKey = (e) => {
+    if (e.key === 'Escape' && !document.querySelector('[data-user-modal][style*="z-index: 40"],[data-user-modal][style*="z-index:40"]')) {
+      closeModal();
+    }
+  };
+  addEventListener('keydown', onModalKey);
   const close = document.createElement('button');
   close.className = 'btn ghost';
   close.textContent = 'Close';
-  close.onclick = () => { modal.remove(); loadGreetings(userId); };
+  close.onclick = closeModal;
   head.append(h, close);
   box.appendChild(head);
 
@@ -770,7 +788,7 @@ function openRepliesModal(greeting, replies, userId) {
   }
 
   modal.appendChild(box);
-  modal.onclick = (e) => { if (e.target === modal) { modal.remove(); loadGreetings(userId); } };
+  modal.onclick = (e) => { if (e.target === modal) closeModal(); };
   document.body.appendChild(modal);
 }
 
