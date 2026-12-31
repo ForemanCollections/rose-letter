@@ -668,6 +668,16 @@ musicBtn.style.cssText=`background:rgba(16,10,16,.72);backdrop-filter:blur(10px)
 musicBtn.onclick=()=>toggleMusic();
 bottomBar.appendChild(musicBtn);
 
+const replayBtn=document.createElement('button');
+replayBtn.id='replay';replayBtn.type='button';replayBtn.setAttribute('aria-label','Replay');replayBtn.title='Replay';
+replayBtn.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+replayBtn.style.cssText=`background:rgba(16,10,16,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid ${th.accentColor}55;border-radius:999px;width:38px;height:38px;padding:0;display:grid;place-items:center;color:${th.accentColor};box-shadow:0 4px 16px rgba(0,0,0,.45);cursor:pointer;order:5`;
+replayBtn.onclick=()=>{
+  if(!still)replayBtn.firstChild.animate([{rotate:'0deg'},{rotate:'-360deg'}],{duration:600,easing:'ease-out'});
+  start=performance.now();begin();redraw();
+};
+bottomBar.appendChild(replayBtn);
+
 /* ---------- rose -> heart -> bouquet switch + heartbeat ---------- */
 const swap=document.createElement('button');
 swap.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;flex-shrink:0;opacity:.9"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg><span data-mode style="font:600 12px/1 system-ui,sans-serif;letter-spacing:.02em">Rose</span>';
