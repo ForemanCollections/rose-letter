@@ -112,6 +112,20 @@ clearStaleCache();
 
 const MAX_GREETINGS = 3;
 const $ = (id) => document.getElementById(id);
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand('copy');
+  ta.remove();
+  return ok;
+}
+
 const toast = (msg) => {
   const t = $('toast');
   t.textContent = msg;
@@ -361,7 +375,7 @@ async function loadGreetings(userId) {
     copyBtn.innerHTML = copyIcon;
     copyBtn.onclick = async () => {
       const shareUrl = new URL(`${tpl.viewer}?g=${encodeURIComponent(g.slug)}`, location.href).href;
-      await navigator.clipboard.writeText(shareUrl);
+      await copyText(shareUrl);
       copyBtn.innerHTML = checkIcon;
       setTimeout(() => (copyBtn.innerHTML = copyIcon), 1400);
       toast(g.is_published ? 'Share link copied!' : 'Copied (publish it first so others can view)');

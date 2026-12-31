@@ -448,8 +448,16 @@ function updatePublishUI() {
 }
 
 $('copyShare').onclick = async () => {
-  await navigator.clipboard.writeText($('shareUrl').value);
-  toast('Share link copied!');
+  const text = $('shareUrl').value;
+  let ok = false;
+  if (navigator.clipboard?.writeText) {
+    try { await navigator.clipboard.writeText(text); ok = true; } catch {}
+  }
+  if (!ok) {
+    $('shareUrl').select();
+    ok = document.execCommand('copy');
+  }
+  toast(ok ? 'Share link copied!' : 'Select and copy the link above');
 };
 
 function updateAudioStatus() {
