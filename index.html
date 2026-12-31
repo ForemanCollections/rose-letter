@@ -37,6 +37,11 @@ nav{display:flex;justify-content:space-between;align-items:center;gap:12px;paddi
 .badge.draft{color:#ffb35c;border-color:#4d3518;background:rgba(255,179,92,.1)}
 .card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
 .card-actions .btn{flex:1;min-width:84px;min-height:36px;padding:7px 11px;font-size:12px}
+.icon-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:auto;padding-top:6px}
+.icon-btn{position:relative;height:40px;min-height:40px;padding:0;border-radius:12px}
+.icon-btn svg{width:17px;height:17px;display:block;flex-shrink:0}
+.icon-badge{position:absolute;top:-5px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;font:700 10px/17px system-ui,sans-serif;text-align:center;color:#fff;background:#ff2d7d;border:1.5px solid #0e0f12;box-shadow:0 0 8px rgba(255,45,125,.6)}
+.icon-badge.muted{background:#2d3634;color:#cfd6d4;box-shadow:none}
 .welcome-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:rgba(18,12,18,.78);border:1px solid rgba(255,143,189,.18);margin-bottom:22px}
 .welcome-user{display:flex;align-items:center;gap:10px}
 .avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#e6226b,#8a0f3b);color:#fff;font:700 14px/1 system-ui,sans-serif;flex-shrink:0}
@@ -257,42 +262,56 @@ async function loadGreetings(userId) {
     });
 
     const actions = document.createElement('div');
-    actions.className = 'card-actions';
+    actions.className = 'icon-row';
 
     const editLink = document.createElement('a');
-    editLink.className = 'btn primary';
+    editLink.className = 'btn primary icon-btn';
     editLink.href = `./edit.html?id=${encodeURIComponent(g.id)}`;
-    editLink.textContent = 'Customize';
+    editLink.title = 'Customize';
+    editLink.setAttribute('aria-label', 'Customize');
+    editLink.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 
     const viewLink = document.createElement('a');
-    viewLink.className = 'btn';
+    viewLink.className = 'btn icon-btn';
     viewLink.href = `${tpl.viewer}?g=${encodeURIComponent(g.slug)}`;
     viewLink.target = '_blank';
-    viewLink.textContent = 'Open';
+    viewLink.title = 'Open';
+    viewLink.setAttribute('aria-label', 'Open');
+    viewLink.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>';
 
+    const copyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+    const checkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="#4ee6a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
     const copyBtn = document.createElement('button');
-    copyBtn.className = 'btn ghost';
-    copyBtn.textContent = 'Copy Link';
+    copyBtn.className = 'btn ghost icon-btn';
+    copyBtn.title = 'Copy Link';
+    copyBtn.setAttribute('aria-label', 'Copy Link');
+    copyBtn.innerHTML = copyIcon;
     copyBtn.onclick = async () => {
       const shareUrl = new URL(`${tpl.viewer}?g=${encodeURIComponent(g.slug)}`, location.href).href;
       await navigator.clipboard.writeText(shareUrl);
+      copyBtn.innerHTML = checkIcon;
+      setTimeout(() => (copyBtn.innerHTML = copyIcon), 1400);
       toast(g.is_published ? 'Share link copied!' : 'Copied (publish it first so others can view)');
     };
 
     const repliesBtn = document.createElement('button');
-    repliesBtn.className = 'btn ghost';
-    repliesBtn.textContent = 'Notifications (…)';
+    repliesBtn.className = 'btn ghost icon-btn';
+    repliesBtn.title = 'Notifications';
+    repliesBtn.setAttribute('aria-label', 'Notifications');
+    repliesBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
     repliesBtn.disabled = true;
 
     replyButtons[g.id] = { repliesBtn };
 
     const delBtn = document.createElement('button');
-    delBtn.className = 'btn danger';
-    delBtn.textContent = 'Delete';
+    delBtn.className = 'btn danger icon-btn';
+    delBtn.title = 'Delete';
+    delBtn.setAttribute('aria-label', 'Delete');
+    delBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
     delBtn.onclick = async () => {
       if (!confirm(`Delete "${g.title}"?`)) return;
       delBtn.disabled = true;
-      delBtn.textContent = 'Deleting…';
+      delBtn.style.opacity = '.45';
       const mediaPaths = [
         ...(Array.isArray(g.photos) ? g.photos.map((p) => p?.path) : []),
         g.audio_path,
@@ -304,7 +323,7 @@ async function loadGreetings(userId) {
         .eq('user_id', userId);
       if (delErr) {
         delBtn.disabled = false;
-        delBtn.textContent = 'Delete';
+        delBtn.style.opacity = '1';
         toast(delErr.message);
       } else {
         if (mediaPaths.length) {
@@ -361,8 +380,17 @@ async function loadGreetings(userId) {
     const gNotifs = notifsByGreeting[g.id] || [];
     const unreadCount = gNotifs.filter((r) => !r.read_at).length;
     btns.repliesBtn.disabled = false;
-    btns.repliesBtn.className = unreadCount ? 'btn' : 'btn ghost';
-    btns.repliesBtn.textContent = unreadCount ? `🔔 ${unreadCount} New Reply` : `Notifications (${gNotifs.length})`;
+    btns.repliesBtn.className = unreadCount ? 'btn icon-btn' : 'btn ghost icon-btn';
+    const label = unreadCount ? `${unreadCount} New Reply` : `Notifications (${gNotifs.length})`;
+    btns.repliesBtn.title = label;
+    btns.repliesBtn.setAttribute('aria-label', label);
+    btns.repliesBtn.querySelector('.icon-badge')?.remove();
+    if (unreadCount || gNotifs.length) {
+      const b = document.createElement('span');
+      b.className = unreadCount ? 'icon-badge' : 'icon-badge muted';
+      b.textContent = unreadCount || gNotifs.length;
+      btns.repliesBtn.appendChild(b);
+    }
     btns.repliesBtn.onclick = () => openRepliesModal(g, gNotifs, userId);
   });
 }
