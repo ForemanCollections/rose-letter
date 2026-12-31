@@ -210,8 +210,30 @@ window.addEventListener('beforeunload', (e) => {
   if (isDirty) { e.preventDefault(); e.returnValue = ''; }
 });
 document.querySelector('a[href="./index.html"]').addEventListener('click', (e) => {
-  if (isDirty && !confirm('You have unsaved changes. Leave without saving?')) e.preventDefault();
-  else localStorage.removeItem('greeting_preview');
+  if (!isDirty) {
+    localStorage.removeItem('greeting_preview');
+    return;
+  }
+  e.preventDefault();
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(4,3,8,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:18px';
+  const box = document.createElement('div');
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', 'Unsaved changes');
+  box.style.cssText = 'width:100%;max-width:340px;background:rgba(14,10,16,.95);border:1px solid rgba(255,143,189,.24);border-radius:18px;padding:20px;box-shadow:0 18px 48px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px';
+  box.innerHTML = '<h3 style="font-size:16px;color:#ffe3ef">Unsaved Changes</h3><p style="font-size:13px;color:#9aa8a4;line-height:1.5">You have unsaved changes. Leave without saving?</p><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px"><button data-stay class="btn ghost">Stay</button><button data-leave class="btn danger">Leave</button></div>';
+  modal.appendChild(box);
+  document.body.appendChild(modal);
+  const close = () => { removeEventListener('keydown', onKey); modal.remove(); };
+  const onKey = (ev) => { if (ev.key === 'Escape') close(); };
+  addEventListener('keydown', onKey);
+  box.querySelector('[data-stay]').onclick = close;
+  box.querySelector('[data-leave]').onclick = () => {
+    isDirty = false;
+    localStorage.removeItem('greeting_preview');
+    location.href = './index.html';
+  };
+  modal.onclick = (ev) => { if (ev.target === modal) close(); };
 });
 
 /* Mobile draggable bottom sheet (down / half / full) */

@@ -138,6 +138,79 @@ function closeUserModals() {
   document.querySelectorAll('[data-user-modal]').forEach((el) => el.remove());
 }
 
+function showConfirmModal({ title, message, confirmText = 'Confirm', danger = false }) {
+  return new Promise((resolve) => {
+    const modal = document.createElement('div');
+    modal.dataset.userModal = '1';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(4,3,8,.84);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:18px';
+    const box = document.createElement('div');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', title);
+    box.style.cssText = 'width:100%;max-width:340px;background:rgba(14,10,16,.95);border:1px solid rgba(255,143,189,.24);border-radius:18px;padding:20px;box-shadow:0 18px 48px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px';
+    const h = document.createElement('h3');
+    h.style.cssText = 'font-size:16px;color:#ffe3ef';
+    h.textContent = title;
+    const p = document.createElement('p');
+    p.style.cssText = 'font-size:13px;color:#9aa8a4;line-height:1.5';
+    p.textContent = message;
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:4px';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'btn ghost';
+    cancelBtn.textContent = 'Cancel';
+    const okBtn = document.createElement('button');
+    okBtn.className = danger ? 'btn danger' : 'btn primary';
+    okBtn.textContent = confirmText;
+    const done = (val) => {
+      removeEventListener('keydown', onKey);
+      modal.remove();
+      resolve(val);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') done(false); };
+    addEventListener('keydown', onKey);
+    cancelBtn.onclick = () => done(false);
+    okBtn.onclick = () => done(true);
+    modal.onclick = (e) => { if (e.target === modal) done(false); };
+    row.append(cancelBtn, okBtn);
+    box.append(h, p, row);
+    modal.appendChild(box);
+    document.body.appendChild(modal);
+    cancelBtn.focus();
+  });
+}
+
+function openViewerModal(url, title = 'Greeting Preview') {
+  const modal = document.createElement('div');
+  modal.dataset.userModal = '1';
+  modal.style.cssText = 'position:fixed;inset:0;z-index:45;background:rgba(4,3,8,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:12px';
+  const box = document.createElement('div');
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', title);
+  box.style.cssText = 'width:min(94vw,440px);height:min(88dvh,760px);background:#07060a;border:1px solid rgba(255,143,189,.28);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.7)';
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:rgba(14,10,16,.92);border-bottom:1px solid rgba(255,255,255,.08)';
+  const h = document.createElement('span');
+  h.style.cssText = 'font-size:13px;font-weight:600;color:#ffe3ef;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+  h.textContent = title;
+  const close = document.createElement('button');
+  close.className = 'btn ghost';
+  close.style.cssText = 'min-height:30px;padding:4px 10px;font-size:12px';
+  close.textContent = 'Close ✕';
+  const frame = document.createElement('iframe');
+  frame.src = url;
+  frame.title = title;
+  frame.style.cssText = 'flex:1;width:100%;border:0;background:#030304';
+  const cleanup = () => { removeEventListener('keydown', onKey); modal.remove(); };
+  const onKey = (e) => { if (e.key === 'Escape') cleanup(); };
+  addEventListener('keydown', onKey);
+  close.onclick = cleanup;
+  modal.onclick = (e) => { if (e.target === modal) cleanup(); };
+  bar.append(h, close);
+  box.append(bar, frame);
+  modal.appendChild(box);
+  document.body.appendChild(modal);
+}
+
 async function render(session) {
   const nav = $('navAuth');
   if (!session) {
@@ -271,13 +344,13 @@ async function loadGreetings(userId) {
     editLink.setAttribute('aria-label', 'Customize');
     editLink.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 
-    const viewLink = document.createElement('a');
+    const viewLink = document.createElement('button');
+    viewLink.type = 'button';
     viewLink.className = 'btn icon-btn';
-    viewLink.href = `${tpl.viewer}?g=${encodeURIComponent(g.slug)}`;
-    viewLink.target = '_blank';
     viewLink.title = 'Open';
     viewLink.setAttribute('aria-label', 'Open');
     viewLink.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>';
+    viewLink.onclick = () => openViewerModal(`${tpl.viewer}?g=${encodeURIComponent(g.slug)}`, g.title || 'Greeting');
 
     const copyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
     const checkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="#4ee6a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -309,7 +382,13 @@ async function loadGreetings(userId) {
     delBtn.setAttribute('aria-label', 'Delete');
     delBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
     delBtn.onclick = async () => {
-      if (!confirm(`Delete "${g.title}"?`)) return;
+      const ok = await showConfirmModal({
+        title: 'Delete Greeting',
+        message: `Delete "${g.title || 'Untitled Greeting'}"? This cannot be undone.`,
+        confirmText: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
       delBtn.disabled = true;
       delBtn.style.opacity = '.45';
       const mediaPaths = [
@@ -733,11 +812,11 @@ function renderTemplates(limitReached) {
     useBtn.style.cursor = limitReached ? 'not-allowed' : 'pointer';
     useBtn.onclick = () => createGreeting(tpl.id);
 
-    const previewLink = document.createElement('a');
+    const previewLink = document.createElement('button');
+    previewLink.type = 'button';
     previewLink.className = 'btn';
-    previewLink.href = tpl.viewer;
-    previewLink.target = '_blank';
     previewLink.textContent = 'Preview';
+    previewLink.onclick = () => openViewerModal(tpl.viewer, `${tpl.title} — Demo`);
 
     actions.append(useBtn, previewLink);
     card.append(head, desc, actions);
