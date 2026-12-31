@@ -569,6 +569,7 @@ const photoList=realPhotos.length>0?realPhotos:(isPreview&&cfg.previewPlaceholde
 const view=document.createElement('div');
 view.style.cssText='position:fixed;inset:0;z-index:6;display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;background:rgba(3,3,4,.94)';
 const big=document.createElement('img');big.alt='Memory photo';big.style.cssText=`max-width:100%;max-height:72vh;min-height:0;border-radius:14px;border:2px solid ${th.accentColor};box-shadow:0 0 30px ${th.glowColor}`;
+big.onerror=()=>{big.style.display='none';cap.textContent='Image failed to load'};
 const cap=document.createElement('span');cap.style.cssText=`color:${th.loveTextColor};font:700 17px/1.5 system-ui,sans-serif;text-shadow:0 0 12px ${th.glowColor}`;
 const viewNav=document.createElement('div');viewNav.style.cssText='display:flex;gap:12px;align-items:center';
 const prevPic=document.createElement('button');prevPic.className='pill';prevPic.textContent='← Prev';
@@ -584,6 +585,7 @@ function showModal(idx){
   if(!photoList.length)return;
   modalIdx=(idx+photoList.length)%photoList.length;
   const item=photoList[modalIdx];
+  big.style.display='';
   big.src=item.src;
   cap.textContent=item.note?`${item.note} ${photoSym}`:`${modalIdx+1} / ${photoList.length} ${photoSym}`;
   prevPic.style.display=nextPic.style.display=photoList.length>1?'inline-flex':'none';
@@ -599,6 +601,7 @@ const cards=PLACE.map(([pos,cardTilt],k)=>{
   const card=document.createElement('button'),img=document.createElement('img'),fx=document.createElement('span'),tag=document.createElement('span');
   card.style.cssText=`position:absolute;${pos};width:26%;max-width:130px;aspect-ratio:3/4;padding:3px;border:1px solid ${th.accentColor};border-radius:10px;background:#1a0710;box-shadow:0 0 18px ${th.glowColor}bb;rotate:${cardTilt}deg;visibility:hidden;overflow:hidden;cursor:pointer;z-index:2`;
   img.alt='';img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:7px;display:block';
+  img.onerror=()=>{img.style.opacity='.2';tag.textContent='Image unavailable'};
   fx.style.cssText=`position:absolute;inset:3px;background:repeating-linear-gradient(transparent 0 3px,${th.accentColor}1c 3px 4px);pointer-events:none`;
   tag.style.cssText=`position:absolute;left:3px;right:3px;bottom:3px;padding:2px 5px;background:rgba(16,4,10,.74);color:${th.accentColor};font:600 9px/1.4 system-ui,sans-serif;text-align:left;border-radius:0 0 6px 6px`;
   card.append(img,fx,tag);stage.appendChild(card);
@@ -622,6 +625,7 @@ if(photoList.length>0){
       const n=(slotPos+step*Math.floor(t/5000))%photoList.length;
       if(n===c.n)return;
       c.n=n;c.card._photoIndex=n;
+      c.img.style.opacity='1';
       c.img.src=photoList[n].src;c.img.style.objectPosition=photoList[n].focus;
       c.tag.textContent=photoList[n].note?`${photoList[n].note} ${photoSym}`:photoSym;
       c.card.style.visibility='visible';
@@ -1137,14 +1141,17 @@ env.onclick=()=>{setUnread(false);openLetter(true)};
 shade.onclick=e=>{if(e.target===shade||e.target===closeBtn||e.target===replyCloseBtn)openLetter(false)};
 addEventListener('resize',paintPaper);
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'){
-    if(view.style.display!=='none')view.style.display='none';
-    else if(shade.style.visibility==='visible')openLetter(false);
+  if(view.style.display!=='none'){
+    if(e.key==='Escape')view.style.display='none';
+    else if(e.key==='ArrowLeft'){e.preventDefault();showModal(modalIdx-1)}
+    else if(e.key==='ArrowRight'){e.preventDefault();showModal(modalIdx+1)}
+    return;
   }
+  if(e.key==='Escape'&&shade.style.visibility==='visible')openLetter(false);
 });
 
 setInterval(()=>{
-  const on=ready||heartMode;
+  const on=ready||heartMode||bq.on;
   swap.style.opacity=on?1:0;swap.style.visibility=on?'visible':'hidden';
   env.style.visibility=on?'visible':'hidden';
   env.style.opacity=on?(env.dataset.unread?1:.55):0;

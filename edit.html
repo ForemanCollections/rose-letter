@@ -453,6 +453,10 @@ function renderPhotos() {
     const img = document.createElement('img');
     img.src = getMediaUrl(p.path);
     img.style.objectPosition = p.focus || '50% 45%';
+    img.onerror = () => {
+      img.alt = 'Failed to load';
+      img.style.opacity = '0.35';
+    };
 
     const note = document.createElement('input');
     note.type = 'text';
